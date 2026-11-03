@@ -1,8 +1,7 @@
 %=================================================================
 % Supplementary Materials of the paper
 % "CRVE: Low-Risk, LLM-Free Query Expansion for Lexical Retrieval from Stored Corpus Contexts".
-% Sections S1 and S2 are the former Appendices B and C of the manuscript, unchanged except for
-% numbering (Tables A6-A11 -> S1-S6) and references to the paper written out as numbers.
+% Section S1 (Tables S1-S4) and Section S2 (Tables S5 and S6); references to the paper are written out as numbers.
 % Build: latexmk -pdf CRVE_supplementary.tex
 %=================================================================
 \documentclass[10pt,a4paper]{article}
@@ -38,8 +37,8 @@
 
 \section{Tuning on Both Sides}\label{app:tuned}
 
-The baselines of Section~5 of the paper run at one fixed setting each. This comparison was declared before the chunk-selection score S2 was adopted; the readings for \method with S2 apply its family and reading rules post hoc. Here RM3 and Bo1 are tuned per collection on the evaluation queries themselves (oracle), which favours them, and by two-fold cross-validation; \method is tuned the same way over $K$ and $w$. For RM3, tuning varies the number of feedback documents, the number of expansion terms and the interpolation weight $\lambda$. The grids differ in size: 12 settings for \method, 18 for RM3 and 6 for Bo1, and the oracles often chose settings at the edge of their grid ($K = 10$ and $w = 0.30$ for \method, $\lambda = 0.7$ for RM3). The query sets are capped at 500 queries per collection.
-Table~\ref{tab:B-tuned-prf} gives the comparison with tuned PRF summarised in Section~5.1 of the paper. When both sides are tuned on the test queries (oracle against oracle), \method is better or non-inferior in 14 of 16 contrasts and never worse (Table~\ref{tab:B-both-tuned}); with S2 alone, in 7 of 8. In each of the four settings, cross-validated tuning adds less on average to \method with S2 than to RM3 and to Bo1 (Table~\ref{tab:B-headroom}), although against Bo1 the ranges over the 30 splits overlap in three of the four settings (both over DPH and over BM25 over 1M): averaged over 30 random splits, it adds between $-0.0001$ and $+0.0036$ nDCG@10 to the fixed setting of \method with S2, against $+0.0024$ to $+0.0158$ for RM3 and Bo1. Tuned PRF still lowers several collections (Table~\ref{tab:B-tuned-risk}). Per collection, \method (S2) at its fixed setting is ahead of the best-of-both oracle by more than 0.005 on 10 collections, behind it on 9 and within $\pm 0.005$ on 6 over BM25, and 9, 10 and 6 over DPH.
+The baselines of the paper (Section~4.2) run at one fixed setting each. This comparison was declared before the chunk-selection score S2 was adopted; the readings for \method with S2 apply its family and reading rules post hoc. Here RM3 and Bo1 are tuned per collection on the evaluation queries themselves (oracle), which favors them, and by two-fold cross-validation; \method is tuned the same way over $K$ and $w$. For RM3, tuning varies the number of feedback documents, the number of expansion terms and the interpolation weight $\lambda$. The grids differ in size: 12 settings for \method, 18 for RM3 and 6 for Bo1, and the oracles often chose settings at the edge of their grid ($K = 10$ and $w = 0.30$ for \method, $\lambda = 0.7$ for RM3). The query sets are capped at 500 queries per collection.
+Table~\ref{tab:B-tuned-prf} gives the comparison with tuned PRF summarized in Section~5.1 of the paper. When both sides are tuned on the test queries (oracle against oracle), \method is better or non-inferior in 14 of 16 contrasts and never worse (Table~\ref{tab:B-both-tuned}); with S2 alone, in 7 of 8. In each of the four settings, cross-validated tuning adds less on average to \method with S2 than to RM3 and to Bo1 (Table~\ref{tab:B-headroom}), although against Bo1 the ranges over the 30 splits overlap in three of the four settings (both settings over DPH, and BM25 over 1M). Averaged over 30 random splits, it adds between $-0.0001$ and $+0.0036$ nDCG@10 to the fixed setting of \method with S2, against $+0.0024$ to $+0.0158$ for RM3 and Bo1. Tuned PRF still lowers several collections (Table~\ref{tab:B-tuned-risk}). Per collection, \method (S2) at its fixed setting is ahead of the best-of-both oracle by more than 0.005 on 10 collections, behind it on 9 and within $\pm 0.005$ on 6 over BM25, and 9, 10 and 6 over DPH.
 
 % BEGIN table TB1
 \begin{table}[!htbp]
@@ -52,7 +51,7 @@ Table~\ref{tab:B-tuned-prf} gives the comparison with tuned PRF summarised in Se
 \midrule
 \multicolumn{6}{l}{\emph{Under 1M, base BM25}} \\
 RM3 oracle & $+0.0100$ & $[+0.0032, +0.0170]$ & 98.75\% Holm & better & $+4.1$ \\
-Bo1 oracle & $-0.0019$ & $[-0.0087, +0.0049]$ & 97.5\% Holm & unclear & $-0.8$ \\
+Bo1 oracle & $-0.0019$ & $[-0.0087, +0.0049]$ & 97.5\% Holm & uncertain & $-0.8$ \\
 Best of both & $-0.0074$ & $[-0.0132, -0.0015]$ & 95\% & below zero & $-2.8$ \\
 RM3 CV (42) & $+0.0127$ & $[+0.0074, +0.0182]$ & 95\% & above zero & $+5.3$ \\
 Bo1 CV (42) & $+0.0057$ & $[-0.0004, +0.0118]$ & 95\% & uncertain & $+2.3$ \\
@@ -60,7 +59,7 @@ RM3 CV (30) & $+0.0142$ & $[+0.0126, +0.0167]$ & range & above zero in every spl
 Bo1 CV (30) & $+0.0036$ & $[-0.0001, +0.0073]$ & range & uncertain & $+1.5$ \\
 \midrule
 \multicolumn{6}{l}{\emph{Under 1M, base DPH}} \\
-RM3 oracle & $+0.0012$ & $[-0.0046, +0.0069]$ & 95\% Holm & unclear & $+0.4$ \\
+RM3 oracle & $+0.0012$ & $[-0.0046, +0.0069]$ & 95\% Holm & uncertain & $+0.4$ \\
 Bo1 oracle & $+0.0141$ & $[+0.0070, +0.0217]$ & 98.33\% Holm & better & $+5.4$ \\
 Best of both & $0.0000$ & $[-0.0056, +0.0055]$ & 95\% & uncertain & $0.0$ \\
 RM3 CV (42) & $+0.0065$ & $[+0.0008, +0.0121]$ & 95\% & above zero & $+2.4$ \\
@@ -78,7 +77,7 @@ RM3 CV (30) & $+0.0051$ & $[+0.0041, +0.0064]$ & range & above zero in every spl
 Bo1 CV (30) & $+0.0138$ & $[+0.0117, +0.0156]$ & range & above zero in every split & $+3.9$ \\
 \midrule
 \multicolumn{6}{l}{\emph{Over 1M, base DPH}} \\
-RM3 oracle & $-0.0027$ & $[-0.0078, +0.0023]$ & 95\% Holm & unclear & $-0.7$ \\
+RM3 oracle & $-0.0027$ & $[-0.0078, +0.0023]$ & 95\% Holm & uncertain & $-0.7$ \\
 Bo1 oracle & $+0.0142$ & $[+0.0060, +0.0226]$ & 98.75\% Holm & better & $+3.6$ \\
 Best of both & $-0.0037$ & $[-0.0087, +0.0014]$ & 95\% & uncertain & $-0.9$ \\
 RM3 CV (42) & $+0.0003$ & $[-0.0050, +0.0053]$ & 95\% & uncertain & $+0.1$ \\
@@ -87,7 +86,7 @@ RM3 CV (30) & $-0.0009$ & $[-0.0024, +0.0011]$ & range & uncertain & $-0.2$ \\
 Bo1 CV (30) & $+0.0172$ & $[+0.0142, +0.0233]$ & range & above zero in every split & $+4.4$ \\
 \bottomrule
 \end{tabularx}
-\noindent{\footnotesize{Holm rows keep the declared reading (better, non-inferior with lower bound above $-0.002$, or unclear); 95\% rows and the ranges over the 30 splits read above zero, below zero or uncertain. A positive difference favours \method.}}
+\noindent{\footnotesize{Holm rows keep the declared reading (better, non-inferior with lower bound above $-0.002$, or uncertain); 95\% rows and the ranges over the 30 splits read above zero, below zero or uncertain. A positive difference favors \method.}}
 \end{table}
 % END table TB1
 
@@ -108,7 +107,7 @@ S1 / RM3 & $+0.0176$ & $[+0.0098, +0.0257]$ & 99.38\% Holm & better & $+7.3$ & $
 S1 / Bo1 & $+0.0057$ & $[-0.0012, +0.0126]$ & 97.5\% Holm & non-inferior & $+2.3$ & $+0.0062$ & $[+0.0000, +0.0124]$ & above zero & $+2.5$ & $+0.0076$ & $[+0.0031, +0.0127]$ \\
 S1 / both & $+0.0003$ & $[-0.0056, +0.0061]$ & 95\% & uncertain & $+0.1$ &  &  &  &  &  &  \\
 S2 / RM3 & $+0.0149$ & $[+0.0076, +0.0224]$ & 99.29\% Holm & better & $+6.2$ & $+0.0131$ & $[+0.0077, +0.0186]$ & above zero & $+5.5$ & $+0.0149$ & $[+0.0128, +0.0171]$ \\
-S2 / Bo1 & $+0.0030$ & $[-0.0028, +0.0090]$ & 95\% Holm & unclear & $+1.2$ & $+0.0061$ & $[-0.0001, +0.0123]$ & uncertain & $+2.5$ & $+0.0043$ & $[-0.0004, +0.0089]$ \\
+S2 / Bo1 & $+0.0030$ & $[-0.0028, +0.0090]$ & 95\% Holm & uncertain & $+1.2$ & $+0.0061$ & $[-0.0001, +0.0123]$ & uncertain & $+2.5$ & $+0.0043$ & $[-0.0004, +0.0089]$ \\
 S2 / both & $-0.0025$ & $[-0.0082, +0.0033]$ & 95\% & uncertain & $-1.0$ &  &  &  &  &  &  \\
 \midrule
 \multicolumn{12}{l}{\emph{Under 1M, base DPH}} \\
@@ -128,7 +127,7 @@ S2 / Bo1 & $+0.0135$ & $[+0.0056, +0.0215]$ & 99.29\% Holm & better & $+3.8$ & $
 S2 / both & $+0.0058$ & $[+0.0014, +0.0103]$ & 95\% & above zero & $+1.6$ &  &  &  &  &  &  \\
 \midrule
 \multicolumn{12}{l}{\emph{Over 1M, base DPH}} \\
-S1 / RM3 & $+0.0018$ & $[-0.0026, +0.0061]$ & 95\% Holm & unclear & $+0.4$ & $+0.0015$ & $[-0.0029, +0.0059]$ & uncertain & $+0.4$ & $+0.0011$ & $[-0.0014, +0.0045]$ \\
+S1 / RM3 & $+0.0018$ & $[-0.0026, +0.0061]$ & 95\% Holm & uncertain & $+0.4$ & $+0.0015$ & $[-0.0029, +0.0059]$ & uncertain & $+0.4$ & $+0.0011$ & $[-0.0014, +0.0045]$ \\
 S1 / Bo1 & $+0.0187$ & $[+0.0106, +0.0271]$ & 99.17\% Holm & better & $+4.7$ & $+0.0169$ & $[+0.0110, +0.0231]$ & above zero & $+4.3$ & $+0.0192$ & $[+0.0148, +0.0250]$ \\
 S1 / both & $+0.0008$ & $[-0.0034, +0.0051]$ & 95\% & uncertain & $+0.2$ &  &  &  &  &  &  \\
 S2 / RM3 & $+0.0035$ & $[-0.0018, +0.0086]$ & 97.5\% Holm & non-inferior & $+0.8$ & $+0.0045$ & $[-0.0000, +0.0089]$ & uncertain & $+1.1$ & $+0.0027$ & $[+0.0001, +0.0050]$ \\
@@ -137,7 +136,7 @@ S2 / both & $+0.0025$ & $[-0.0018, +0.0069]$ & 95\% & uncertain & $+0.6$ &  &  &
 \bottomrule
 \end{tabularx}
 \end{adjustwidth}
-\noindent{\footnotesize{Level: Holm-adjusted over eight contrasts per group, or 95\% for the best-of-both oracle. Holm rows keep the declared reading (better, non-inferior, unclear); the other rows read above zero, below zero or uncertain. A positive difference favours \method. Percentage columns: difference as a percentage of the PRF\textquotesingle s nDCG@10. Bounds printed as $\pm 0.0000$ are read from the unrounded values.}}
+\noindent{\footnotesize{Level: Holm-adjusted over eight contrasts per group, or 95\% for the best-of-both oracle. Holm rows keep the declared reading (better, non-inferior, uncertain); the other rows read above zero, below zero or uncertain. A positive difference favors \method. Percentage columns: difference as a percentage of the PRF\textquotesingle s nDCG@10. Bounds printed as $\pm 0.0000$ are read from the unrounded values.}}
 \end{table}
 % END table TB2
 
@@ -184,7 +183,7 @@ Bo1 & 0.386 & $+0.0085$ & $[+0.0040, +0.0129]$ & $+2.2$ & $+0.0070$ & $[+0.0030,
 
 % BEGIN table TB4
 \begin{table}[!htbp]
-\caption{Risk of tuned arms against our base retriever, in nDCG@10, on capped query sets (at most 500 queries per collection). Setting: default parameters, oracle (chosen on the test queries) or cross-validated (CV, seed-42 split). Below, above: collections more than 0.005 below or above the base. Worst: the collection with the lowest gain, with its change as a percentage of that collection\textquotesingle s base level. Mean gain: macro mean, with its percentage of the group\textquotesingle s base level (Rel.).\label{tab:B-tuned-risk}}
+\caption{Risk of the tuned arms relative to our base retriever, in nDCG@10, on capped query sets (at most 500 queries per collection). Setting: default parameters, oracle (chosen on the test queries) or cross-validated (CV, seed-42 split). Below, above: collections more than 0.005 below or above the base. Worst: the collection with the lowest gain, with its change as a percentage of that collection\textquotesingle s base level. Mean gain: macro mean, with its percentage of the group\textquotesingle s base level (Rel.).\label{tab:B-tuned-risk}}
 \begin{adjustwidth}{-\extralength}{0cm}
 \fontsize{8}{9.6}\selectfont
 \setlength{\tabcolsep}{3pt}
