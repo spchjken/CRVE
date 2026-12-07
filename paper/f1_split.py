@@ -91,8 +91,8 @@ def verify(f1, written_id, d):
     print(f"{written_id}: F1 values equal F1_data.csv exactly ({len(m)} rows)", flush=True)
 
 
-# plot-only short names for the tick labels at the small native size (the CSV tick_label column keeps the full names)
-SHORT = {"TheoremQA-Theorems": "TheoremQA-Thm.", "TheoremQA-Questions": "TheoremQA-Q.", "Sustainable Living": "Sust. Living"}
+# tick labels use the full collection names of Table 1 (no plot-only abbreviations)
+SHORT = {}
 FS_TICK, FS_AXIS, FS_LEGEND = 6.5, 7.5, 7.0
 
 
@@ -142,7 +142,7 @@ def main():
     sz = sizes()
     print(sz.assign(raw_MB=lambda x: x.raw_corpus_bytes / 1e6, index_MB=lambda x: x.terrier_index_bytes / 1e6)
           .drop(columns=["raw_corpus_bytes", "terrier_index_bytes"]).round(1).to_string(index=False), flush=True)
-    specs = [("under_1M", UNDER, "F1_under1M", WIDTH_12_CM, 6.5, 3, 50, None, True), ("over_1M", OVER, "F1_over1M", WIDTH_6_CM, 5.5, 2, 55, None, False)]
+    specs = [("under_1M", UNDER, "F1_under1M", WIDTH_12_CM, 6.5, 3, 36, None, True), ("over_1M", OVER, "F1_over1M", WIDTH_6_CM, 5.5, 2, 55, None, False)]
     for group, lst, fig_id, w, h, ncol, rot, ylim, above in specs:
         d, order = build(f1, sz, lst, group)
         write(f"{fig_id}_data", d, delta_cols=["gain", "ci_low", "ci_high"], level_cols=["base_ndcg10", "crve_s2_ndcg10"],

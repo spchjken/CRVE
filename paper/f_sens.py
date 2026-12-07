@@ -132,7 +132,7 @@ def panel_b(sf, df):
         ax.plot(p.chunks_per_term, p.gain_ndcg10, color=col, marker=mk, linestyle=ls, label=f"{l} tokens",
                 markerfacecolor="white" if l in (64, 128) else col)
     c = b[b.series == "CRVE setting (star)"].iloc[0]
-    ax.plot([c.chunks_per_term], [c.gain_ndcg10], marker="*", color=HIGHLIGHT, markersize=8, linestyle="none", label="Confirmed sidecar", zorder=4)
+    ax.plot([c.chunks_per_term], [c.gain_ndcg10], marker="*", color=HIGHLIGHT, markersize=8, linestyle="none", label="Context store used", zorder=4)
     ax.set_xscale("log")
     ax.set_xticks([5, 10, 20, 30, 50, 100])
     ax.set_xticklabels(["5", "10", "20", "30", "50", "100"])
@@ -140,7 +140,7 @@ def panel_b(sf, df):
     ax.set_xlabel("Chunks kept per term")
     ax.set_ylabel("Gain in nDCG@10")
     ax.set_ylim(0, 0.0120)
-    ax.text(0.03, 0.97, "Before the evaluation fixes;\nrandom chunks;\nfive-channel Gate 1", transform=ax.transAxes, va="top", ha="left",
+    ax.text(0.03, 0.97, "Earlier setup:\nrandom chunks,\nfive-channel Gate 1", transform=ax.transAxes, va="top", ha="left",
             fontsize=7, linespacing=1.1)
     sf.legend(*ax.get_legend_handles_labels(), loc="outside lower center", ncol=3, frameon=False, handlelength=2.0, columnspacing=0.7,
               handletextpad=0.35)
@@ -184,7 +184,7 @@ def panel_c(sf, df):
                            linestyle="none"))
     l.append("Default (K = 5, w = 0.20)")
     sf.legend(h, l, loc="outside lower center", ncol=5, frameon=False, handlelength=2.2, columnspacing=1.4, fontsize=7)
-    sf.suptitle("(c) Expansion terms K and weight w; S2, capped used queries, after the fixes, post hoc\n"
+    sf.suptitle("(c) Expansion terms K and weight w; S2, capped query sets, post hoc\n"
                 "      Numbers: collections lowered by more than 0.005 (markers offset within each w for legibility)", x=0.01, ha="left",
                 fontsize=8, linespacing=1.15)
 
