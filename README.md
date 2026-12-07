@@ -3,7 +3,7 @@
 Code, stored results and prebuilt assets for the paper
 
 > **CRVE: Low-Risk, LLM-Free Query Expansion for Lexical Retrieval from Stored Corpus Contexts**
-> Dong Hoang Van, Jialu Shen, Md Monjurul Karim, Qiang Qu
+> Dong Hoang Van, Md Monjurul Karim, Jialu Shen, Qiang Qu
 
 Query expansion can improve lexical retrieval, but selecting terms that actually help a query remains difficult.
 Context-Ranked Vocabulary Expansion (CRVE) uses a small set of passages stored from the target collection as evidence
@@ -22,7 +22,7 @@ The Supplementary Materials of the paper are in [`supplementary/CRVE_supplementa
 - Section S1, tuning on both sides: RM3, Bo1 and CRVE tuned per collection (Tables S1 to S4).
 - Section S2, offline build cost and query latency: single-pass offline build across all 25 collections and warm-start CPU ONNX query-time latency on five representative collections (Tables S5 and S6).
 - Section S3, query-level risk and threshold sensitivity: per-query helped/unchanged/hurt shares and multi-threshold collection loss counts over BM25 and DPH (Tables S7 and S8).
-- Section S4, out-of-sample validation on ProSearch: frozen CRVE (S2) against six random chunk stores across five metrics and against the four fixed expansion baselines on six unseen scientific/technical domains (Tables S9 and S10).
+- Section S4, out-of-sample validation on ProSearch: CRVE (S2) at fixed settings against six random chunk stores across five metrics and against the four fixed expansion baselines on six unseen scientific/technical domains (Tables S9 and S10).
 
 `paper/README.md` maps each of these tables to the script and output file that regenerate it.
 
@@ -33,7 +33,7 @@ To be updated on publication.
 ```bibtex
 @article{crve2026,
   title   = {{CRVE}: Low-Risk, {LLM}-Free Query Expansion for Lexical Retrieval from Stored Corpus Contexts},
-  author  = {Hoang Van, Dong and Shen, Jialu and Karim, Md Monjurul and Qu, Qiang},
+  author  = {Hoang Van, Dong and Karim, Md Monjurul and Shen, Jialu and Qu, Qiang},
   journal = {to be updated on publication},
   year    = {2026}
 }
