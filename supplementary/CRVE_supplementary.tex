@@ -8,12 +8,12 @@
 \documentclass[10pt,a4paper]{article}
 \usepackage[T1]{fontenc}
 \usepackage{mathpazo}
-\usepackage[a4paper,hmargin=1.27cm,vmargin=1.8cm]{geometry}
+\usepackage[a4paper,hmargin=1.27cm,vmargin=1.2cm]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs,tabularx,array,multirow}
 \usepackage{changepage}
-\usepackage{xcolor,xspace,placeins}
-\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor,xspace,placeins,float}
+\usepackage[font=footnotesize,labelfont=bf,skip=4pt]{caption}
 \usepackage[hidelinks]{hyperref}
 \hypersetup{pdftitle={Supplementary Materials: CRVE: Low-Risk, LLM-Free Query Expansion for Lexical Retrieval from Stored Corpus Contexts},pdfauthor={Dong Hoang Van, Md Monjurul Karim, Jialu Shen, Qiang Qu}}
 \newcommand{\method}{CRVE\xspace}
@@ -22,17 +22,36 @@
 \newlength{\fulllength}\setlength{\fulllength}{\textwidth}
 \renewcommand{\thesection}{S\arabic{section}}
 \renewcommand{\thetable}{S\arabic{table}}
-\renewcommand{\topfraction}{0.85}
-\renewcommand{\bottomfraction}{0.6}
-\renewcommand{\textfraction}{0.1}
-\renewcommand{\floatpagefraction}{0.75}
-
-\title{Supplementary Materials\\[4pt]\large CRVE: Low-Risk, LLM-Free Query Expansion for Lexical Retrieval\\ from Stored Corpus Contexts}
-\author{Dong Hoang Van, Md Monjurul Karim, Jialu Shen and Qiang Qu}
-\date{}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.85}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{14pt}
+\renewcommand\section{\@startsection {section}{1}{\z@}%
+  {-2.0ex \@plus -0.5ex \@minus -.2ex}%
+  {1.2ex \@plus .2ex}%
+  {\normalfont\Large\bfseries}}
+\makeatother
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\setlength{\aboverulesep}{1.5pt}
+\setlength{\belowrulesep}{1.5pt}
+\renewcommand{\arraystretch}{0.91}
 
 \begin{document}
-\maketitle
+\vspace*{-6pt}
+\begin{center}
+{\LARGE Supplementary Materials\par}
+\vspace{3pt}
+{\large CRVE: Low-Risk, LLM-Free Query Expansion for Lexical Retrieval\\
+from Stored Corpus Contexts\par}
+\vspace{4pt}
+{\normalsize Dong Hoang Van, Md Monjurul Karim, Jialu Shen and Qiang Qu\par}
+\end{center}
+\vspace{2pt}
 
 \noindent Sections~S1--S4 (Tables~S1--S10) accompany the paper: Section~S1 reports per-collection tuning on both sides (Tables~S1--S4); Section~S2 reports offline build cost across all 25 collections and query-time latency on five representative collections (Tables~S5--S6); Section~S3 details query-level risk and collection-level loss threshold sensitivity (Tables~S7--S8); and Section~S4 presents the out-of-sample validation on ProSearch (Tables~S9--S10). Section, table and figure numbers without the prefix S refer to the paper. Elsewhere, S1 and S2 name the chunk-selection scores of the context store (Section~3.2 of the paper): ``\method S1'' and ``\method S2'' denote \method with chunks selected by that score, and ``\method'' without suffix denotes the default S2 configuration. Code, stored results and the scripts that regenerate every table are in the repository at \url{https://github.com/spchjken/CRVE} (\texttt{paper/README.md} maps each table to its script and output file).
 
@@ -42,9 +61,10 @@ The baselines of the paper (Section~4.2) run at one fixed setting each. This com
 Table~\ref{tab:B-tuned-prf} gives the comparison with tuned PRF summarized in Section~5.1 of the paper. When both sides are tuned on the test queries (oracle against oracle), \method is better or non-inferior in 14 of 16 contrasts and never worse (Table~\ref{tab:B-both-tuned}); with S2 alone, in 7 of 8. In each of the four settings, cross-validated tuning adds less on average to \method with S2 than to RM3 and to Bo1 (Table~\ref{tab:B-headroom}), although against Bo1 the ranges over the 30 splits overlap in three of the four settings (both settings over DPH, and BM25 over 1M). Averaged over 30 random splits, it adds between $-0.0001$ and $+0.0036$ nDCG@10 to the fixed setting of \method with S2, against $+0.0024$ to $+0.0158$ for RM3 and Bo1. Tuned PRF still lowers several collections (Table~\ref{tab:B-tuned-risk}). Per collection, \method (S2) at its fixed setting is ahead of the best-of-both oracle by more than 0.005 on 10 collections, behind it on 9 and within $\pm 0.005$ on 6 over BM25, and 9, 10 and 6 over DPH.
 
 % BEGIN table TB1
-\begin{table}[!htbp]
+\begin{table}[H]
 \caption{Difference in nDCG@10 between \method and RM3 or Bo1 tuned against it: oracle (parameters chosen on the test queries), cross-validated (CV) and best of both. Best of both: the better of the two oracles. CV (42): seed-42 split; CV (30): 30 splits. \method with the S2 chunks (default $K=5$, $w=0.20$); the comparison was declared before S2 was adopted, and these readings apply its family and reading rules post hoc; capped query sets (at most 500 queries per collection). Level: Holm-adjusted over four contrasts per group, 95\%, or the range (smallest, largest) over 30 cross-validation splits. Rel.: percentage of the tuned PRF\textquotesingle s nDCG@10.\label{tab:B-tuned-prf}}
-\footnotesize
+\fontsize{8}{8.8}\selectfont
+\renewcommand{\arraystretch}{0.85}
 \setlength{\tabcolsep}{3pt}
 \begin{tabularx}{\textwidth}{lccl>{\raggedright\arraybackslash}Xr}
 \toprule
@@ -96,10 +116,10 @@ Bo1 CV (30) & $+0.0172$ & $[+0.0142, +0.0233]$ & range & above zero in every spl
 \caption{Both sides tuned: difference in nDCG@10 between tuned \method (S1 or S2) and tuned RM3, tuned Bo1 or the best-of-both oracle. $\Delta$: absolute difference; Both: best-of-both oracle. Oracle: parameters chosen on the test queries; CV: parameters chosen by cross-validation, with the seed-42 split (95\% interval) and the mean of 30 splits with their smallest and largest value. Capped query sets (at most 500 queries per collection).\label{tab:B-both-tuned}}
 \begin{adjustwidth}{-\extralength}{0cm}
 \fontsize{8}{9.6}\selectfont
-\setlength{\tabcolsep}{1.5pt}
+\setlength{\tabcolsep}{1.2pt}
 \begin{tabularx}{\fulllength}{>{\raggedright\arraybackslash}Xcclcccccccc}
 \toprule
-\method{} / PRF & \multicolumn{5}{c}{Oracle against oracle} & \multicolumn{4}{c}{CV against CV (seed 42)} & \multicolumn{2}{c}{CV, 30 splits} \\
+\mbox{\method{} / PRF} & \multicolumn{5}{c}{Oracle against oracle} & \multicolumn{4}{c}{CV against CV (seed 42)} & \multicolumn{2}{c}{CV, 30 splits} \\
 \cmidrule(lr){2-6}\cmidrule(lr){7-10}\cmidrule(lr){11-12}
  & $\Delta$ & Interval & Level & Reading & (\%) & $\Delta$ & Interval & Reading & (\%) & Mean & Min, max \\
 \midrule
@@ -429,7 +449,7 @@ $> 5\%$ of base & 0 & 7 & 13 & 16 & 0 \\
 % END table TS8
 
 
-\FloatBarrier
+\clearpage
 \section{Out-of-Sample Validation on ProSearch}\label{app:prosearch}
 
 To validate the fixed S2 chunk-selection rule outside the 25 evaluation collections (Section~5.3.3 of the paper), we evaluated \method with all settings fixed (nothing re-selected or re-tuned) on ProSearch (\url{https://huggingface.co/datasets/kg4sci/ProSearch}, Hugging Face revision \texttt{7f9d68bfa9744c3cea5c18460af72676b8e09cbb}), comprising six unseen scientific and technical domains (\texttt{cell\_culture}, \texttt{electrochemistry}, \texttt{immunotechnology}, \texttt{inorganic\_materials}, \texttt{organic\_synthesis}, and \texttt{polymer\_materials}; 358,178 paragraphs and 1,515 queries in total, equal domain weights). ProSearch queries and relevance labels are generated by large language models, which should be borne in mind when interpreting absolute scores and comparisons with LLM-Q2E. The primary purpose of S2 is to provide a fixed, deterministic and reproducible chunk-selection rule in place of random sampling; across both the 25 benchmark collections and ProSearch, S2 preserves the retrieval gain over the base retriever and performs comparably to or slightly ahead of random chunk selection on most metrics.
