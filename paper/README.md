@@ -3,8 +3,8 @@
 This folder regenerates every table and figure of the paper from the stored results under `results/`. Nothing is retrieved
 or re-encoded: the scripts re-aggregate stored per-query outcomes and summaries, recompute the bootstrap intervals and Holm
 tests, cross-check what they compute against the stored summaries and against selected numbers printed in the paper
-(reference constants), and stop with a non-zero exit status on any mismatch. Every number printed in Tables 3 to 6, A1 to A5
-and S1 to S6 (Supplementary Materials) is in the outputs; each output holds only rows and columns that the paper prints or that a number of the text uses.
+(reference constants), and stop with a non-zero exit status on any mismatch. Every number printed in Tables 3 to 6, A1 to A5,
+S1 to S10 (Supplementary Materials), and the revision gate/provenance tables is in the outputs; each output holds only rows and columns that the paper prints or that a number of the text uses.
 
 ```bash
 pip install -r requirements.txt     # numpy, pandas, pyarrow, matplotlib (pinned)
@@ -20,8 +20,9 @@ byte for byte with the committed copy in `paper/expected/` (`--no-check` skips t
 | `f1_split.py` | `F1_under1M_data`, `F1_over1M_data`, `figures/F1_under1M.pdf`, `figures/F1_over1M.pdf` (reads `F1_data.csv`) |
 | `s52_53.py` | `T5`, `T5b`, `T6`, `F2_data`, `F3_data`, `T7`, `T8`, `pool_and_weighting.md`, `checks_s52_53.csv` |
 | `f_sens.py` | `F_sens_data`, `figures/F_sens.pdf` (reads `F2_data.csv`, `F3_data.csv`, `T8.csv`) |
-| `appendix.py` | `TA1`, `TA2`, `TB1`, `TB2`, `TB3`, `TB4`, `FB1_data`, `TC1`, `TC2` |
+| `appendix.py` | `TA1`, `TA2`, `TB1`, `TB2`, `TB3`, `TB4`, `FB1_data`, `TC1`, `TC2`, `TC2_end_to_end` |
 | `gate2_twochannel.py` | `T6b` |
+| `revision_tables.py` | `TS7`, `TS8`, `TS9`, `TS10`, `TR_gates`, `TR_gate_time`, `TR_provenance` |
 
 Shared code: `common.py` (collection lists and names, rounding, bootstrap interval, figure style). The `lib_*.py` modules hold
 the few functions and constants the table scripts take from the experiment code (the stratified bootstrap contrast, the
@@ -80,8 +81,14 @@ All sources are under `results/`.
 | Table S2 | `TB2.csv` | `appendix.py` | `ours_tuned/{analysis.json,summary.csv,cv_split_sensitivity.csv}` | Both sides tuned. |
 | Table S3 | `TB3.csv` | `appendix.py` | `ours_tuned/{analysis.json,summary.csv,posthoc_cv_gain_over_default.csv,per_query_arms.parquet}` | Tuning headroom; RM3/Bo1 CV − default intervals recomputed. |
 | Table S4 | `TB4.csv` | `appendix.py` | `ours_tuned/risk_profile.csv`, `per_query_arms.parquet` | Risk counts of the tuned arms. |
-| Table S5 | `TC1.csv` | `appendix.py` | `cost/build_costs.csv` | Build cost per collection. Costs the random seed-42 sidecar. Over-1M values are lower bounds (restricted PPMI lists; their peak memory not measured). |
-| Table S6 | `TC2.csv` | `appendix.py` | `cost/latency_summary.csv`, `cost/latency_<c>_{base,opt}.parquet` | Latency per stage (median, p90), five collections. The GPU-encoding rows come from a separate timing session (`latency_<c>_opt.parquet`). Random seed-42 sidecar in the benchmark. |
+| Table S5 | `TC1.csv` | `appendix.py` | `fast_build/{summary,summary_over_1M,bm25_build_times}.csv` | Single-pass offline build cost (S2 store + PPMI + lexical profiles) and BM25 index build cost across all 25 collections. Over-1M CRVE values are lower bounds (restricted PPMI lists). |
+| Table S6 | `TC2.csv`, `TC2_end_to_end.csv` | `appendix.py` | `latency_cpu_onnx/{latency_summary,latency_methods,changed_queries}.csv`, `latency_<c>_{base,llm}.parquet`, `equivalence/equivalence_<c>.json` | Warm-start median latency on five representative collections (FiQA, Quora, Biology, NQ, HotpotQA): end-to-end 6 methods and CRVE per-stage breakdown on CPU ONNX FP32 (4 threads, `<0.5 GiB` RAM, `0 GPU` at query time). Verifies `33,623 / 33,624` identical top-5 equivalence. |
+| Table S7 | `TS7.csv` | `revision_tables.py` | `feature_sidecar/outcomes_<c>.parquet`, `prf_comparison/per_query_<c>.parquet` | Query-level risk across all four groups (`Helped / Unchanged / Hurt (%)`, `Mean loss (hurt)`, `Loss > 0.1 (% all)`) plus Quora-excluded under-1M BM25 check (`17.0% / 73.0% / 10.1%`). |
+| Table S8 | `TS8.csv` | `revision_tables.py` | as Table S7 | Collection-level loss threshold sensitivity across all 25 collections for BM25 and DPH (`>0.001` through `>5%`). |
+| Table S9 | `TS9.csv` | `revision_tables.py` | `prosearch/{prepare.json,s2_summary.csv,s2_analysis.json,s2_outcomes/*.parquet}` | Out-of-sample S2 validation on `kg4sci/ProSearch` (6 unseen domains, 1,515 queries, 5 metrics over BM25 & DPH, 95% CI). |
+| Table S10 | `TS10.csv` | `revision_tables.py` | `prosearch/{baselines_analysis.json,baselines_gains.csv,baselines_per_query.parquet}` | Descriptive follow-up on ProSearch: CRVE vs. RM3, Bo1, BGE-QE, LLM-Q2E at fixed settings (`nDCG@10`, Holm CI) and domain risk counts (`>0.005`). |
+| Gate ablations & CPU gate time | `TR_gates.csv`, `TR_gate_time.csv` | `revision_tables.py` | `revision_gates/{summary.csv,outcomes_<c>.parquet}`, `feature_sidecar/outcomes_<c>.parquet`, `latency_cpu_onnx/latency_<c>_base.parquet` | 25-collection post-hoc ablations (`CRVE - POOL`, `CRVE - MEAN`, `CRVE - COOC`, `CRVE - LEX`) and CPU gate time (`CRVE` `1.77–2.43 ms` vs. `POOL` `2.45–8.00 ms` on the five representative collections). |
+| Query provenance | `TR_provenance.csv` | `revision_tables.py` | `full_queries/queries.csv` | Disjoint partition of the 33,624 evaluated queries (30,541 held-out across 11 collections) and 994 excluded development queries. |
 
 Outputs that are not tables of the paper but hold numbers of its text: `T3` (Gate 1 channels, Section 5.3), `T3b`
 (collections above/below ±0.005, Section 5.1), `F1_data` (per-collection gains, Sections 1 and 5.1), `T5b` (Quora by BM25
@@ -97,7 +104,7 @@ level, Section 6.2), `FB1_data` (per collection, CRVE minus the best-of-both PRF
 | Abstract, 1, 5.2, 7 | Collections lowered by more than 0.005 (one of 20; 7 to 16 for the baselines) | `T5.csv` |
 | Abstract, 1, 5.1 | Ahead of RM3 / Bo1 / BGE-QE by up to 13.1% and 7.0%; LLM-Q2E comparison | `T4.csv` |
 | 1, 5.1 | Per-collection gains (NFCorpus +0.035, intervals above zero on 9 / 10 of 20, over-1M collections) | `F1_data.csv` |
-| 1, 6.2 | Per-query time relative to LLM-Q2E (12% to 15%; 6.6 to 8.6 times) | `results/cost/latency_summary.csv` |
+| 5.4, 6.2 | Per-query latency relative to LLM-Q2E (over an order of magnitude: 10.6 to 26.4 times on the five representative collections) | `TC2_end_to_end.csv`, `results/latency_cpu_onnx/latency_summary.csv` |
 | 1, 5.3 | Gate 1 order alone vs Gate 2 (+0.0086 of +0.0090; +0.0093 of +0.0112; +0.0059 over 1M) | `T6b.csv` |
 | 1, 6.1, 7 | Greedy oracle top 10: +0.0095 (+4.0%) to +0.0258 (+10.7%); share of queries with a helpful term; within-query AUC | stored summaries only (no per-query outcomes are shipped, so these numbers are not recomputed here): `results/oracle_top10/headroom_ratio.csv`, `decomposition_o2.csv`, `analysis.json`, `posthoc_auc_sensitivity.csv` |
 | 4 | 25 collections, 13 BEIR and 12 BRIGHT; document counts | `results/collection_stats.csv`, `results/recheck/coverage_documents_with_chunk.csv` |
@@ -125,10 +132,11 @@ level, Section 6.2), `FB1_data` (per collection, CRVE minus the best-of-both PRF
 | 6.2, Suppl. S1 | CRVE vs best-of-both PRF oracle per collection (10/9/6, 9/10/6) | `FB1_data.csv` |
 | 6.2 | Quora: BM25 perfect on 60% of queries; about four fifths of CRVE's net loss from them | `T5b.csv` (from `results/added_term_profile/ceiling_by_bm25_level.csv`) |
 | 6.3 | TREC-COVID: the best of tuned RM3 and Bo1 ahead by 0.010 (−1.5%) | `FB1_data.csv` |
-| 6.3 | Build takes minutes under and hours over 1M | `TC1.csv` |
+| 6.3 | Build takes under a minute (median) under 1M and 11–23 minutes over 1M (lower bound) | `TC1.csv` |
 | Suppl. S1 | Grids and chosen settings | `results/ours_tuned/chosen_cells.csv`, `results/prf_oracle/chosen_configs.csv` |
 | Suppl. S1 | Both sides tuned (14 of 16), tuning headroom | `TB2.csv`, `TB3.csv` |
-| Suppl. S2 | Retrieval with five added terms costs about 5 to 17 ms more; LLM-Q2E 604 to 757 ms; fresh generations differ from the cache on 44% of timed queries | `TC2.csv`, `results/cost/latency_summary.csv`, `results/cost/run_latency_<c>_llm.json` |
-| Suppl. S2 | CPU run of the GPU session 78–103 ms; same top five terms on CPU and GPU | `TC2.csv`; `results/cost/run_latency_<c>_opt.json` (`same_top5`) |
+| Suppl. S2 | Single-pass offline build (25 collections) and CPU ONNX per-stage/end-to-end latency (5 representative collections); `33,623 / 33,624` identical top-5 equivalence | `TC1.csv`, `TC2.csv`, `TC2_end_to_end.csv`, `results/latency_cpu_onnx/equivalence/` |
+| Suppl. S3 | Query-level risk across 4 groups (incl. Quora-excluded `17.0% / 73.0% / 10.1%`) and 7-threshold sensitivity (BM25 & DPH) | `TS7.csv`, `TS8.csv` |
+| Suppl. S4 | ProSearch out-of-sample S2 check (5 metrics) and 4 fixed baselines (Holm CI + domain risk) | `TS9.csv`, `TS10.csv` |
 
 Sources named without a folder are outputs in `paper/output/`.

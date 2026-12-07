@@ -10,8 +10,9 @@ Each step runs in its own Python process, in this order (later steps read the ou
   f1_split.py               Figures 2 and 3 (F1_under1M, F1_over1M) from F1_data.csv
   s52_53.py                 Tables 4, 6, A4, A5 (T5, T7, T8, T6), T5b, F2_data, F3_data, pool_and_weighting.md, checks_s52_53.csv
   f_sens.py                 Figure 4 (F_sens) from F2_data.csv, F3_data.csv, T8.csv
-  appendix.py               Tables A1, A2, S1-S6 (TA1, TA2, TB1-TB4, TC1, TC2), FB1_data
+  appendix.py               Tables A1, A2, S1-S6 (TA1, TA2, TB1-TB4, TC1, TC2, TC2_end_to_end), FB1_data
   gate2_twochannel.py       Table 5 (T6b)
+  revision_tables.py        Tables S7-S10 (TS7-TS10), gate ablations (TR_gates, TR_gate_time), query provenance (TR_provenance)
 Every script cross-checks its numbers and stops with a non-zero exit status on a mismatch.
 """
 
@@ -31,7 +32,7 @@ OUT = os.path.join(HERE, "output")
 EXPECTED = os.path.join(HERE, "expected")
 
 STEPS = [["s51.py"], ["f1_split.py"], ["s52_53.py"], ["f_sens.py"], ["appendix.py"],
-         ["gate2_twochannel.py"]]
+         ["gate2_twochannel.py"], ["revision_tables.py"]]
 
 
 def files_under(d):

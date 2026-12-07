@@ -1,0 +1,12 @@
+{
+  "collection": "bright_sustainable_living",
+  "queries": 58,
+  "candidate_mismatches": 0,
+  "top5_mismatches": 0,
+  "examples": [],
+  "seconds": 24.1,
+  "encoder": "onnxruntime",
+  "max_abs_vector_difference": 3.5762786865234375e-07,
+  "pool_mismatches_vs_stored": 0,
+  "pool_mismatches_vs_torch_vectors": 0
+}

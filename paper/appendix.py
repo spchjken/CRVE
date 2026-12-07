@@ -29,7 +29,7 @@ import lib_prf_oracle as PO  # noqa: E402  (GRID, DEFAULT, cfg_name, pick)
 
 SL = RES
 PC_DIR, FS_DIR = f"{SL}/prf_comparison", f"{SL}/feature_sidecar"
-PO_DIR, OT_DIR, COST = f"{SL}/prf_oracle", f"{SL}/ours_tuned", f"{SL}/cost"
+PO_DIR, OT_DIR = f"{SL}/prf_oracle", f"{SL}/ours_tuned"
 ALL = UNDER + OVER
 GROUPS = (("under_1M", UNDER), ("over_1M", OVER))
 MODELS = ("bm25", "dph")
@@ -63,7 +63,7 @@ PC_METHODS = {"{M} (harness)": "base_harness", "{M} (ours)": "base_ours", "{M}+R
               "{M}+LLM-Q2E": "llm_q2e"}
 METHOD_ORDER = ["base_ours", "base_harness", "crve_s2", "rm3", "bo1", "bge_qe", "llm_q2e"]
 METHOD_LABEL = {"base_ours": "base (ours; reference of CRVE)", "base_harness": "base (harness; reference of PRF/BGE-QE/LLM-Q2E)",
-                "crve_s2": "CRVE (S2)", "rm3": "RM3", "bo1": "Bo1", "bge_qe": "BGE-QE", "llm_q2e": "LLM-Q2E"}
+                "crve_s2": "CRVE", "rm3": "RM3", "bo1": "Bo1", "bge_qe": "BGE-QE", "llm_q2e": "LLM-Q2E"}
 METS4 = ["ndcg10", "ndcg20", "ndcg50", "recall100", "recall1000"]
 
 
@@ -145,7 +145,7 @@ def stage_A():
     write("TA2", ta2, level_cols=["nDCG@10", "nDCG@20", "nDCG@50", "Recall@100", "Recall@1000"], int_cols=["collections"])
     # cross-check against reference constants: rows of Table A2 as printed (nDCG@10, @20, @50, Recall@100, @1000)
     t = ta2.set_index(["group", "base", "method"])
-    for key, v in ((("under 1M", "BM25", "CRVE (S2)"), "0.252 0.263 0.279 0.431 0.685"), (("over 1M", "DPH", "LLM-Q2E"), "0.427 0.444 0.462 0.688 0.823"),
+    for key, v in ((("under 1M", "BM25", "CRVE"), "0.252 0.263 0.279 0.431 0.685"), (("over 1M", "DPH", "LLM-Q2E"), "0.427 0.444 0.462 0.688 0.823"),
                    (("under 1M", "BM25", METHOD_LABEL["base_harness"]), "0.243 0.254 0.269 0.420 0.678")):
         got = " ".join(f"{t.loc[key, m]:.3f}" for m in ("nDCG@10", "nDCG@20", "nDCG@50", "Recall@100", "Recall@1000"))
         check(got == v, f"TA2 {key} equals Table A2: {got}")
@@ -439,106 +439,137 @@ def stage_FB1():
 
 
 # --------------------------------------------------------------------------------------------------------------------
-# Supplementary Section S2 (cost)
+# Supplementary Section S2 (offline build cost and query latency — single-pass build + CPU ONNX FP32 4 threads)
 # --------------------------------------------------------------------------------------------------------------------
-COST_NOTE = ("Research implementation (Python, through PyTerrier) set against Terrier's native PRF implementations; most of our overhead "
-             "over BM25 is implementation cost (per-call PyTerrier overhead in the sparse lexical channel of Gate 1, Python-side query "
-             "encoding) rather than cost inherent to the method.")
-
-
 def stage_TC1():
-    b = pd.read_csv(f"{COST}/build_costs.csv").set_index("dataset")
+    fb_u = pd.read_csv(f"{RES}/fast_build/summary.csv").set_index("ds")
+    fb_o = pd.read_csv(f"{RES}/fast_build/summary_over_1M.csv").set_index("ds")
+    bm = pd.read_csv(f"{RES}/fast_build/bm25_build_times.csv").set_index("dataset")
+    fb = pd.concat([fb_u[["docs", "total", "enc", "idx", "disk"]], fb_o[["docs", "total", "enc", "idx", "disk"]]])
+
     rows = []
     for gname, corp in GROUPS:
+        sub = []
         for ds in corp:
-            x = b.loc[ds]
+            x = fb.loc[ds]
+            b = bm.loc[ds]
             lb = ds in OVER
-            check((x.ppmi_scope != "full") == lb, f"TC1 {ds}: PPMI scope '{x.ppmi_scope}' consistent with size group")
-            rows.append({"group": GROUP_NAME[gname], "collection": NAME[ds], "documents": int(x.documents),
-                         "build_s": float(x.build_s_total_min_records), "build_min": float(x.build_s_total_min_records) / 60,
-                         "of_which_encoding_s": float(x.gate2_encode_s), "peak_rss_gib": float(x.peak_rss_gib_max),
-                         "extra_disk_mb": float(x.extra_disk_mb), "terrier_index_mb": float(x.terrier_index_mb),
-                         "extra_disk_pct_of_index": 100 * float(x.extra_disk_share_of_index), "gate2_chunks": int(x.gate2_chunks),
-                         "lower_bound": lb,
-                         "notes": ("lower bound: PPMI sidecar restricted to tested-query anchors; peak RSS excludes the PPMI step (not measured; "
-                                   "the full PPMI sidecar does not fit the RAM budget with the current code)") if lb else "full build"})
+            sub.append({
+                "group": GROUP_NAME[gname],
+                "collection": NAME[ds],
+                "dataset": ds,
+                "docs": int(x.docs),
+                "bm25_build_s": float(b.index_build_s),
+                "crve_build_s": float(x.total),
+                "bm25_index_mib": float(x.idx),
+                "crve_extra_disk_mib": float(x.disk),
+                "lower_bound": lb,
+            })
+        sub.sort(key=lambda r: (r["docs"], r["dataset"]))
+        rows.extend(sub)
+        df_sub = pd.DataFrame(sub)
+        rows.append({
+            "group": GROUP_NAME[gname],
+            "collection": "Median",
+            "dataset": f"median_{gname}",
+            "docs": np.nan,
+            "bm25_build_s": float(df_sub.bm25_build_s.median()),
+            "crve_build_s": float(df_sub.crve_build_s.median()),
+            "bm25_index_mib": float(df_sub.bm25_index_mib.median()),
+            "crve_extra_disk_mib": float(df_sub.crve_extra_disk_mib.median()),
+            "lower_bound": gname == "over_1M",
+        })
     tc1 = pd.DataFrame(rows)
-    write("TC1", tc1, pct_cols=["build_s", "build_min", "of_which_encoding_s", "extra_disk_mb", "terrier_index_mb", "extra_disk_pct_of_index"],
-          level_cols=["peak_rss_gib"], int_cols=["documents", "gate2_chunks"])
-    u, o = tc1[~tc1.lower_bound], tc1[tc1.lower_bound]
-    print(f"TC1 under 1M: median build {u.build_s.median():.0f} s ({u.build_s.min():.0f} s to {u.build_min.max():.0f} min), "
-          f"median disk {u.extra_disk_mb.median():.0f} MB ({u.extra_disk_mb.min():.0f}-{u.extra_disk_mb.max():.0f}), "
-          f"median share {u.extra_disk_pct_of_index.median():.0f}% ({u.extra_disk_pct_of_index.min():.0f}-{u.extra_disk_pct_of_index.max():.0f}%, "
-          f">100% on {(u.extra_disk_pct_of_index > 100).sum()}), peak RSS {u.peak_rss_gib.min():.1f}-{u.peak_rss_gib.max():.1f} GiB; "
-          f"over 1M: build {o.build_min.min():.0f}-{o.build_min.max():.0f} min, disk {o.extra_disk_mb.min():.0f}-{o.extra_disk_mb.max():.0f} MB, "
-          f"share {o.extra_disk_pct_of_index.min():.0f}-{o.extra_disk_pct_of_index.max():.0f}%, peak RSS {o.peak_rss_gib.min():.1f}-{o.peak_rss_gib.max():.1f} GiB", flush=True)
-    # reference constants: rows of Table S5 as printed (build min, encoding s, peak RSS GiB, extra disk MB, index MB, disk / index %, chunks)
-    t = tc1.set_index("collection")
-    for c, v in (("SciFact", "0.8 7.2 2.378 61.1 25.5 239.4 18942"), ("Touché-2020", "35.9 57.1 7.628 405.2 685.1 59.2 183630"),
-                 ("NQ", "62.4 59.8 2.476 324.7 2304.9 14.1 193789"), ("Climate-FEVER", "133.6 62.2 2.515 349.3 5555.7 6.3 197099")):
-        r = t.loc[c]
-        got = (f"{r.build_min:.1f} {r.of_which_encoding_s:.1f} {r.peak_rss_gib:.3f} {r.extra_disk_mb:.1f} {r.terrier_index_mb:.1f} "
-               f"{r.extra_disk_pct_of_index:.1f} {int(r.gate2_chunks)}")
-        check(got == v, f"TC1 {c} equals Table S5: {got}")
+    write("TC1", tc1, pct_cols=["bm25_build_s", "crve_build_s", "bm25_index_mib", "crve_extra_disk_mib"], int_cols=["docs"])
+
+    u = tc1[(tc1.group == "under 1M") & (tc1.collection != "Median")]
+    o = tc1[(tc1.group == "over 1M") & (tc1.collection != "Median")]
+    check(round(u.bm25_build_s.median(), 1) == 4.6 and round(u.crve_build_s.median()) == 55,
+          f"TC1 under 1M medians: BM25 {u.bm25_build_s.median():.2f} s, CRVE {u.crve_build_s.median():.1f} s")
+    check(round(u.bm25_index_mib.median()) == 166 and round(u.crve_extra_disk_mib.median()) == 133,
+          f"TC1 under 1M disk medians: BM25 {u.bm25_index_mib.median():.1f}, CRVE {u.crve_extra_disk_mib.median():.1f} MiB")
+    check(round(o.bm25_build_s.median()) == 292 and round(o.crve_build_s.median()) == 830,
+          f"TC1 over 1M medians: BM25 {o.bm25_build_s.median():.2f} s, CRVE {o.crve_build_s.median():.1f} s")
+    check(round(o.bm25_index_mib.median()) == 4179 and round(o.crve_extra_disk_mib.median()) == 297,
+          f"TC1 over 1M disk medians: BM25 {o.bm25_index_mib.median():.1f}, CRVE {o.crve_extra_disk_mib.median():.1f} MiB")
+    check(round(fb.enc.min(), 1) == 3.8 and round(fb.enc.max(), 1) == 52.0,
+          f"TC1 offline fp16 chunk encoding range: {fb.enc.min():.1f}-{fb.enc.max():.1f} s")
     return tc1
 
 
 def stage_TC2():
-    s = pd.read_csv(f"{COST}/latency_summary.csv")
-    five = ["fiqa", "quora", "bright_biology", "nq", "hotpotqa"]
-    lab = {"bm25": "BM25", "bm25_rm3": "BM25+RM3", "bm25_bo1": "BM25+Bo1", "bm25_bge_qe": "BM25+BGE-QE (query encoding on GPU, included)",
-           "bm25_llm_q2e": "BM25+LLM-Q2E", "bm25_ours": "BM25+CRVE (query encoding on CPU; measured configuration)"}
-    stages = ["total", "gate1", "encode", "gate2", "retrieval"]
-    cols = [f"{st}_ms_{q}" for st in stages for q in ("p50", "p90")]
-    notes = {"bm25_bge_qe": "BGE-QE's query encoding runs on GPU as in its pipeline",
-             "bm25_llm_q2e": "qwen3.5:4b through Ollama, fresh generation on every timed query; model reloaded every 20 queries",
-             "bm25_ours": COST_NOTE}
+    import glob
+    import json
 
-    def q90(x):
-        return float(np.percentile(x.dropna(), 90)) if x.notna().any() else np.nan
-    # the GPU rows come from a separate timing session (latency_<c>_opt.parquet); its own CPU run and the HotpotQA comparison
-    part_a = {ds: float(pd.read_parquet(f"{COST}/latency_{ds}_opt.parquet").query("method == 'ours_A_cpu'").total_ms.median()) for ds in five}
-    gpu_hq = float(pd.read_parquet(f"{COST}/latency_hotpotqa_opt.parquet").query("method == 'ours_B_gpu'").total_ms.median())
-    cpu_hq = float(s[(s.method == "bm25_ours") & (s.dataset == "hotpotqa")].total_ms_p50.iloc[0])
-    check(round(min(part_a.values())) == 78 and round(max(part_a.values())) == 103 and round(gpu_hq) == 108 and gpu_hq > cpu_hq,
-          f"TC2 separate timing session: CPU run {min(part_a.values()):.1f}-{max(part_a.values()):.1f} ms (Table S6, note c: 78 to 103); HotpotQA GPU "
-          f"{gpu_hq:.1f} ms > CPU row {cpu_hq:.1f} ms")
-    GPU_NOTE = (f"From a separate timing session (latency_<collection>_opt.parquet), not the session "
-                f"of the other rows; that session's own CPU run gives {min(part_a.values()):.0f}-{max(part_a.values()):.0f} ms; on HotpotQA "
-                f"the GPU row ({gpu_hq:.0f} ms) is slower than the CPU row ({cpu_hq:.0f} ms) through retrieval variation"
-                f". Same top-5 selections as the CPU configuration on every query. ")
-    rows = []
-    for m in lab:
+    lat_dir = f"{RES}/latency_cpu_onnx"
+    s = pd.read_csv(f"{lat_dir}/latency_summary.csv")
+    m_summ = pd.read_csv(f"{lat_dir}/latency_methods.csv").set_index("method")
+    five = ["fiqa", "quora", "bright_biology", "nq", "hotpotqa"]
+    method_order = [
+        ("bm25", "BM25"),
+        ("bm25_rm3", "RM3"),
+        ("bm25_bo1", "Bo1"),
+        ("bm25_bge_qe", "BGE-QE"),
+        ("crve_inram", "CRVE"),
+        ("bm25_llm_q2e", "LLM-Q2E"),
+    ]
+
+    # Recompute medians directly from per-query parquets and cross-check latency_summary.csv.
+    pq_all = pd.concat(
+        [pd.read_parquet(f"{lat_dir}/latency_{ds}_{p}.parquet") for ds in five for p in ("base", "llm")],
+        ignore_index=True,
+    )
+    rows_e2e = []
+    for key, label in method_order:
+        r = {"panel": "end_to_end", "method": label}
+        vals = []
         for ds in five:
-            x = s[(s.method == m) & (s.dataset == ds)].iloc[0]
-            rows.append({"method": lab[m], "collection": NAME[ds], "queries": np.nan, **{c: x[c] for c in cols}, "notes": notes.get(m, "")})
-        if m == "bm25_ours":
-            for ds in five:
-                o = pd.read_parquet(f"{COST}/latency_{ds}_opt.parquet")
-                o = o[o.method == "ours_B_gpu"]
-                r = {"method": "BM25+CRVE (query encoding on GPU; separate timing session)", "collection": NAME[ds], "queries": len(o)}
-                for st in stages:
-                    r[f"{st}_ms_p50"], r[f"{st}_ms_p90"] = float(o[f"{st}_ms"].median()), q90(o[f"{st}_ms"])
-                r["notes"] = GPU_NOTE + COST_NOTE
-                rows.append(r)
-    # queries per collection for the summary rows, and a recomputation check of the CRVE CPU row
+            sub = pq_all[(pq_all.method == key) & (pq_all.dataset == ds)]
+            med = float(sub.total_ms.median())
+            ref = float(s[(s.method == key) & (s.dataset == ds)].total_ms.iloc[0])
+            check(abs(med - ref) < 0.002, f"TC2 {key} {ds}: parquet median {med:.3f} vs summary {ref:.3f}")
+            r[NAME[ds]] = med
+            vals.append(med)
+        r["median_ms"] = float(np.median(vals))
+        r["overhead_vs_bm25_ms_median"] = float(m_summ.loc[key, "added_over_bm25_ms_median"])
+        r["overhead_vs_bm25_ms_min"] = float(m_summ.loc[key, "added_over_bm25_ms_min"])
+        r["overhead_vs_bm25_ms_max"] = float(m_summ.loc[key, "added_over_bm25_ms_max"])
+        rows_e2e.append(r)
+
+    rows_stage = []
     for ds in five:
-        bdf = pd.read_parquet(f"{COST}/latency_{ds}_base.parquet")
-        n = int(bdf[bdf.method == "bm25"].shape[0])
-        for r in rows:
-            if r["collection"] == NAME[ds] and pd.isna(r["queries"]):
-                r["queries"] = n
-        o = bdf[bdf.method == "bm25_ours"]
-        x = s[(s.method == "bm25_ours") & (s.dataset == ds)].iloc[0]
-        check(all(abs(round(float(o[f"{st}_ms"].median()), 1) - x[f"{st}_ms_p50"]) < 0.051 and abs(round(q90(o[f"{st}_ms"]), 1) - x[f"{st}_ms_p90"]) < 0.051
-                  for st in stages), f"TC2 {ds}: CRVE CPU medians/p90 recomputed from parquet equal latency_summary.csv")
-    tc2 = pd.DataFrame(rows)
-    write("TC2", tc2, pct_cols=cols, int_cols=["queries"])
-    g = tc2[tc2.method.str.contains("GPU; separate timing session")]
-    print(f"TC2 CRVE GPU total median {g.total_ms_p50.min():.0f}-{g.total_ms_p50.max():.0f} ms; encode {g.encode_ms_p50.min():.1f}-{g.encode_ms_p50.max():.1f} ms", flush=True)
-    got = " ".join(f"{x:.1f}" for x in g.total_ms_p50)
-    check(got == "66.2 52.4 67.4 73.8 108.3", f"TC2 CRVE encoding on GPU, total median per collection {got} (Table S6: 66.2, 52.4, 67.4, 73.8, 108.3)")
-    return tc2
+        bm_row = s[(s.method == "bm25") & (s.dataset == ds)].iloc[0]
+        cr_row = s[(s.method == "crve_inram") & (s.dataset == ds)].iloc[0]
+        rows_stage.append({
+            "collection": NAME[ds],
+            "dataset": ds,
+            "queries": int(pq_all[(pq_all.method == "crve_inram") & (pq_all.dataset == ds)].shape[0]),
+            "bm25_ms": float(bm_row.total_ms),
+            "gate1_ms": float(cr_row.gate1_ms),
+            "encode_cpu_ms": float(cr_row.encode_ms),
+            "gate2_ms": float(cr_row.gate2_ms),
+            "retrieval_ms": float(cr_row.retrieval_ms),
+            "crve_total_ms": float(cr_row.total_ms),
+        })
+
+    tc2_e2e = pd.DataFrame(rows_e2e)
+    tc2_stage = pd.DataFrame(rows_stage)
+    write("TC2_end_to_end", tc2_e2e, pct_cols=[NAME[d] for d in five] + ["median_ms", "overhead_vs_bm25_ms_median",
+          "overhead_vs_bm25_ms_min", "overhead_vs_bm25_ms_max"])
+    write("TC2", tc2_stage, pct_cols=["bm25_ms", "crve_total_ms"],
+          level_cols=["gate1_ms", "encode_cpu_ms", "gate2_ms", "retrieval_ms"], int_cols=["queries"])
+
+    # Verify CPU ONNX equivalence across all 25 collections (33,623 / 33,624 identical top-5, 0 score change).
+    eq_files = sorted(glob.glob(f"{lat_dir}/equivalence/equivalence_*.json"))
+    check(len(eq_files) == 25, f"TC2 equivalence files count: {len(eq_files)} (expected 25)")
+    tot_q = sum(json.load(open(f))["queries"] for f in eq_files)
+    tot_mis = sum(json.load(open(f))["top5_mismatches"] for f in eq_files)
+    check(tot_q == 33624 and tot_mis == 1, f"TC2 CPU ONNX equivalence: {tot_q - tot_mis}/{tot_q} identical top-5")
+    cq = pd.read_csv(f"{lat_dir}/changed_queries.csv")
+    crve_cq = cq[cq.method == "CRVE"]
+    check(len(crve_cq) == 2 and all(crve_cq[f"{m}_stored"].equals(crve_cq[f"{m}_new"]) for m in ("ndcg10", "ndcg20", "ndcg50", "recall100", "recall1000")),
+          "TC2 single tie-broken CRVE query leaves all five retrieval metrics unchanged")
+    return tc2_stage
 
 
 def main():

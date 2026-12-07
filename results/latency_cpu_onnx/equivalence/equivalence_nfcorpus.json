@@ -1,0 +1,12 @@
+{
+  "collection": "nfcorpus",
+  "queries": 273,
+  "candidate_mismatches": 0,
+  "top5_mismatches": 0,
+  "examples": [],
+  "seconds": 15.1,
+  "encoder": "onnxruntime",
+  "max_abs_vector_difference": 2.384185791015625e-07,
+  "pool_mismatches_vs_stored": 1,
+  "pool_mismatches_vs_torch_vectors": 1
+}

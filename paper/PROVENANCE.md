@@ -26,7 +26,10 @@ top-level `README.md`).
 | `full_queries/` | The same 30,541 queries before the evaluation corrections: the query list with roles (`queries.csv`; role `fresh` marks the held-out queries), per-query outcomes of BM25 and the expansion arms (`outcomes.parquet`; the over-1M BM25 runs of the seed-42 draw come from here) and their 95% contrasts (`summary.csv`; the paired difference of the lexical profile channel in Section 5.3). |
 | `prf_oracle/` | RM3 and Bo1 over BM25 and DPH on a grid of feedback documents (5, 10, 20), feedback terms (10, 20) and, for RM3, λ (0.3, 0.5, 0.7), on at most 500 queries per collection (seed-42 sample); per collection the oracle (best grid point on the evaluated queries) and a two-fold cross-validated choice (`grid_<c>.parquet`, `per_query_arms.parquet`, `risk_profile.csv`, `chosen_configs.csv`). |
 | `ours_tuned/` | CRVE S1 and S2 tuned on the same capped query sets over K ∈ {1, 3, 5, 10} × w ∈ {0.10, 0.20, 0.30} (oracle and cross-validated), next to the tuned PRF arms of `prf_oracle/`; `grid_<c>.parquet` holds every cell, `per_query_arms.parquet` the compared arms. |
-| `cost/` | Build cost per collection (`build_costs.csv`, from the build records of the pool, PPMI, lexical-profile and Gate 2 sidecars; over 1M a lower bound) and per-query latency on five collections, 100 queries each: session `base` (BM25, RM3, Bo1, BGE-QE, CRVE with CPU query encoding), session `llm` (LLM-Q2E with fresh generation through Ollama), session `opt` (CRVE with CPU and GPU query encoding). `latency_summary.csv` holds the medians and 90th percentiles; `run_*.json` are the run records. |
+| `fast_build/` | Single-pass offline build timing and extra disk size across all 25 collections (`summary.csv` for the 20 under-1M collections; `summary_over_1M.csv` for the 5 over-1M collections with restricted PPMI, lower bounds), paired with `bm25_build_times.csv` (Terrier BM25 index build time excluding Java start-up). Produced by `scripts/fast_build.py`. |
+| `latency_cpu_onnx/` | Warm-start per-query median latency on five representative collections (`FiQA, Quora, Biology, NQ, HotpotQA`) for BM25, RM3, Bo1, BGE-QE, CRVE (in-memory CPU ONNX FP32, 4 threads, `<0.5 GiB` RAM, `0 GPU` at query time), POOL (Gate-2-only CPU ONNX), and LLM-Q2E (`latency_summary.csv`, `latency_methods.csv`, `latency_<c>_{base,llm}.parquet`). Also holds the 25-collection CPU ONNX equivalence audit (`equivalence/equivalence_<c>.json` and `changed_queries.csv`: `33,623 / 33,624` identical top-5 terms, 1 HotpotQA tie-broken query with unchanged scores). |
+| `revision_gates/` | Post-hoc 25-collection gate ablations comparing CRVE (`A`) against Gate-2-only over the full pool (`POOL`), mean pooling (`MEAN`), co-occurrence alone (`COOC`), and lexical profiles alone (`LEX`) over BM25 and DPH (`outcomes_<c>.parquet`, `summary.csv`, `pool_timing_and_overlap.csv`). |
+| `prosearch/` | Out-of-sample validation on `kg4sci/ProSearch` (Hugging Face revision `7f9d68bfa9744c3cea5c18460af72676b8e09cbb`; 6 unseen scientific/technical domains, 1,515 queries): `prepare.json` (domain SHA-256 checksums), frozen S2 vs. 6 random chunk stores (`s2_summary.csv`, `s2_analysis.json`, `s2_outcomes/*.parquet`), and descriptive follow-up against RM3, Bo1, BGE-QE and LLM-Q2E (`baselines_summary.csv`, `baselines_analysis.json`, `baselines_gains.csv`, `baselines_per_corpus.csv`, `baselines_per_query.parquet`). |
 | `chunk_counts/` | Per collection: chunks, chunks containing a pool term, and unique chunks stored by the random sidecars (seed 42 and seeds 1–5); term coverage. |
 | `added_term_profile/` | Quora: document frequency and count of the terms added by LLM-Q2E and by CRVE (S2) (`summary.json`); changes by BM25 level (`ceiling_by_bm25_level.csv`). |
 | `collection_stats.csv` | Frozen per-collection document counts (`num.Documents` of each Terrier index), raw corpus size (BEIR: size of `corpus.jsonl`; BRIGHT: UTF-8 bytes of the document text) and Terrier index size on disk, read by `paper/f1_split.py`. |
@@ -55,20 +58,18 @@ For these folders: outcomes only; the generating experiment scripts are not part
 (for example `prf_oracle/`, `ours_tuned/`). Private commit hashes and working-tree flags were removed from these run records
 (no script reads them; all other fields and the formatting are unchanged):
 
-- `cost/run_build_costs.json` and the 15 `cost/run_latency_<collection>_{base,llm,opt}.json`: field `git_commit_at_start`.
 - `paper_posthoc/run_{a,b,c,d}.json`: fields `git_commit`, `crve_dirty`.
 - `added_term_profile/summary.json`: field `_meta.git_commit`.
 
 Only the files that a script in `paper/` or `scripts/` reads, or that a number of the paper's text comes from, are shipped.
 
-**Scripts.** `common.py`, `s51.py`, `s52_53.py`, `appendix.py`, `f_sens.py`, `f1_split.py` and `gate2_twochannel.py` are the
-table scripts of the paper with paths moved to this layout (inputs under `results/`, outputs under `paper/output/`), imports
-pointed at the `lib_*.py` modules, and their outputs restricted to the rows and columns that the paper prints or that a
-number of its text uses, with labels in the paper's terms. `f1_split.py` reads the frozen `results/collection_stats.csv`
-instead of the Terrier indexes and raw corpora, and checks the document counts against the counts printed in Table 1 (kept as
-constants). Reference constants of the cross-checks are numbers printed in the paper; each check names the table or
-section.
+**Scripts.** `common.py`, `s51.py`, `s52_53.py`, `appendix.py`, `f_sens.py`, `f1_split.py`, `gate2_twochannel.py`, and
+`revision_tables.py` are the table scripts of the paper with paths moved to this layout (inputs under `results/`, outputs
+under `paper/output/`), imports pointed at the `lib_*.py` modules, and their outputs restricted to the rows and columns
+that the paper prints or that a number of its text uses, with labels in the paper's terms. `f1_split.py` reads the frozen
+`results/collection_stats.csv` instead of the Terrier indexes and raw corpora, and checks the document counts against the
+counts printed in Table 1 (kept as constants). Reference constants of the cross-checks are numbers printed in the paper;
+each check names the table or section.
 
-**Outputs.** Every number printed in Tables 3 to 6, A1 to A5 and S1 to S6 is in the outputs (checked cell by cell for Tables 3, 4, 5,
-6, A3 and A4, and as a multiset of the printed numbers for the other tables), and the three figure PDFs (Figures 2, 3 and 4)
-are byte-identical to the figures of the paper's build.
+**Outputs.** Every number printed in Tables 3 to 6, A1 to A5, S1 to S10, and the revision gate/provenance tables is in the
+outputs, and the three figure PDFs (Figures 2, 3 and 4) are reproduced byte for byte by `python paper/make_all.py`.

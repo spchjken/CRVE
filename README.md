@@ -20,7 +20,9 @@ The Supplementary Materials of the paper are in [`supplementary/CRVE_supplementa
 (LaTeX source: `supplementary/CRVE_supplementary.tex`):
 
 - Section S1, tuning on both sides: RM3, Bo1 and CRVE tuned per collection (Tables S1 to S4).
-- Section S2, cost of the research implementation: offline build cost and query latency (Tables S5 and S6).
+- Section S2, offline build cost and query latency: single-pass offline build across all 25 collections and warm-start CPU ONNX query-time latency on five representative collections (Tables S5 and S6).
+- Section S3, query-level risk and threshold sensitivity: per-query helped/unchanged/hurt shares and multi-threshold collection loss counts over BM25 and DPH (Tables S7 and S8).
+- Section S4, out-of-sample validation on ProSearch: frozen CRVE (S2) against six random chunk stores across five metrics and against the four fixed expansion baselines on six unseen scientific/technical domains (Tables S9 and S10).
 
 `paper/README.md` maps each of these tables to the script and output file that regenerate it.
 
@@ -39,16 +41,12 @@ To be updated on publication.
 
 ## Requirements
 
-- Python 3.12 (the runs used 3.12.3); the packages are pinned in `requirements.txt`.
-- Java 21 (the runs used OpenJDK 21) for Terrier, which PyTerrier downloads on first use (Terrier 5.11, pinned in
-  `crve.pipeline.common.pin_terrier`). Not needed for the tables and figures.
-- A CUDA GPU only for building context sidecars (`scripts/build_sidecar.py`) and BGE-QE vocabularies; CRVE itself
-  encodes queries on the CPU.
-- Memory: about 2 GB for the tables and figures; 5 to 8 GB per collection for the pipeline under one million
-  documents; up to about 12 GB for the PPMI and profile builds of the five collections over one million documents (if
-  built rather than downloaded). The JVM heap is capped at 4 GiB.
-- Disk: raw data about 15 GB (plus the BEIR zips while downloading), Terrier indexes of all 25 collections about 27 GB
-  (`results/collection_stats.csv`), prebuilt assets 3.8 GB to download and 4.3 GB unpacked.
+- Python 3.12 (the runs used 3.12.3); all packages (including `onnx==1.23.2`, `onnxruntime==1.32.0`, `scipy==1.17.1`) are pinned in `requirements.txt`.
+- Java 21 (the runs used OpenJDK 21) for Terrier 5.11 (pinned in `crve.pipeline.common.pin_terrier`) and the `FastAnalyze.java` helper used by `scripts/fast_build.py`. Not needed for the tables and figures.
+- Hardware/software environment for the reported cost and latency runs: AMD Ryzen 7 7800X3D, WSL2 Linux 6.6, 15 GiB RAM ceiling, 4 GiB JVM heap, CPU ONNX Runtime 1.32.0 (FP32, 4 CPU threads, `<0.5 GiB` RAM, `0 GPU` at query time).
+- A CUDA GPU is used only once offline for fp16 chunk encoding (`3.8–52.0 s` across the 25 collections in `scripts/fast_build.py` / `scripts/build_sidecar.py`) and for BGE-QE out-of-vocabulary word encoding.
+- Memory: about 2 GB for the tables and figures; `<0.5 GiB` RAM for the in-memory CPU ONNX query engine (`crve.pipeline.inram`); 2.2 to 4.7 GiB peak RSS for single-pass offline builds under 1M documents and 4.4 to 6.4 GiB over 1M documents (with restricted PPMI). The JVM heap is capped at 4 GiB.
+- Disk: raw BEIR/BRIGHT data about 15 GB, Terrier indexes of all 25 collections about 27 GB (`results/collection_stats.csv`), prebuilt assets 3.8 GB to download and 4.3 GB unpacked (`configs/assets.json`, unchanged).
 
 ## Install
 
@@ -90,12 +88,37 @@ candidate lists, the added terms and the per-query metrics (`results/runs/crve/o
 any differs. BRIGHT collections are downloaded with `--bright <domain>` (for example `--bright biology`) and named
 `bright_<domain>` everywhere else.
 
-Instead of downloading the assets, they can be built (the profiles then differ slightly from the paper's, see below):
+Instead of downloading the assets, they can be built in a single corpus pass with `scripts/fast_build.py` (which builds the S2 context store, PPMI lists and lexical profiles together; profiles depend on `PYTHONHASHSEED`, see below):
 
 ```bash
 python scripts/build_assets.py pool --corpus arguana
-PYTHONHASHSEED=42 python scripts/build_assets.py profiles --corpus arguana
-python scripts/build_sidecar.py --corpus arguana      # GPU
+PYTHONHASHSEED=42 python scripts/fast_build.py --corpus arguana --out results/runs/fast_build/arguana
+# Over 1M documents, restrict PPMI to evaluated-query anchors (lower bound):
+PYTHONHASHSEED=42 python scripts/fast_build.py --corpus nq --query-anchors --out results/runs/fast_build/nq
+```
+
+### In-memory CPU ONNX query engine, equivalence check and latency benchmark
+
+At query time, `src/crve/pipeline/inram.py` executes Gate 1 and Gate 2 in RAM (`<0.5 GiB`) with BGE-small-en-v1.5 exported to ONNX (FP32, 4 CPU threads, `0 GPU`). Across all 25 collections (`33,624` evaluated queries), it selects the identical top-5 terms on `33,623` queries; the single tie-broken HotpotQA query leaves all five retrieval metrics unchanged:
+
+```bash
+python scripts/check_inram_equivalence.py --corpus fiqa --threads 4
+python scripts/bench_latency.py corpus --corpus fiqa --part base     # BM25, RM3, Bo1, BGE-QE, CRVE, POOL (CPU ONNX)
+python scripts/bench_latency.py corpus --corpus fiqa --part llm      # optional: LLM-Q2E via Ollama (qwen3.5:4b)
+python scripts/bench_latency.py summary
+```
+
+### Out-of-sample validation on ProSearch (Supplementary Section S4)
+
+Stored outcomes for the six unseen ProSearch domains (`kg4sci/ProSearch`, Hugging Face revision `7f9d68bfa9744c3cea5c18460af72676b8e09cbb`, 1,515 queries) are shipped under `results/prosearch/` and verified automatically by `python paper/make_all.py`. To re-download and re-run from scratch:
+
+```bash
+python scripts/prepare_prosearch.py                 # downloads pinned HF revision and checks SHA-256
+python scripts/run_prosearch.py index
+python scripts/run_prosearch.py pool
+python scripts/run_prosearch.py build               # single-pass fast_build: S2 + 6 random stores + Gate 1
+python scripts/run_prosearch.py crve                # BM25/DPH evaluation of base, S2, and 6 random draws
+python scripts/run_prosearch.py baselines           # RM3, Bo1, BGE-QE, and LLM-Q2E at fixed settings
 ```
 
 ## Full reproduction
@@ -164,11 +187,11 @@ consumer GPU; the index, CRVE and baseline times were measured for this release)
 | Stage | Under 1M documents | Over 1M documents |
 |---|---|---|
 | Raw data (`download_data.py`) | corpora up to 0.7 GB | corpora of 1.5 to 3.3 GB |
-| Terrier index on disk | up to 0.7 GB | 2.4 to 5.8 GB |
-| Index (`build_index.py`) | ArguAna 8 s, Biology 8 s | not timed for this release |
-| Pool + PPMI + profiles + sidecar (if built) | 14 s to 36 min in all (Table S5) | 62 to 134 min, a lower bound (Table S5) |
-| Assets download (`fetch_assets.py`) | 3.8 GB once, for all collections | (same) |
-| CRVE run (`run_crve.py`) | ArguAna (1,310 queries) 3.6 min, Biology (53 queries) 20 s | longer (more queries and documents) |
+| Terrier index on disk | 8 to 685 MiB (median 166 MiB) | 2,305 to 5,556 MiB (median 4,179 MiB) |
+| BM25 index build (excludes JVM start-up) | 0.6 to 54.6 s (median 4.6 s, Table S5) | 1.6 to 6.2 min (median 4.9 min, Table S5) |
+| Single-pass CRVE offline build (`fast_build.py`) | 12 to 383 s (median 55 s; extra disk 12 to 392 MiB, median 133 MiB, Table S5) | 10.6 to 22.7 min (median 13.8 min; extra disk 259 to 319 MiB, median 297 MiB, lower bound, Table S5) |
+| Assets download (`fetch_assets.py`) | 3.8 GB once, for all 25 collections (`configs/assets.json`) | (same) |
+| Query latency, CPU ONNX 4 threads (`bench_latency.py`) | FiQA 34.1 ms, Quora 23.1 ms, Biology 35.8 ms (Table S6) | NQ 40.7 ms, HotpotQA 58.6 ms (Table S6) |
 | Baselines (`prf`, `run_qe_baselines.py`, `metrics`) | ArguAna 15 min (BM25, DPH, RM3, Bo1 runs 9.3 min; BGE-QE and LLM-Q2E 5.6 min) | longer |
 
 ## Settings

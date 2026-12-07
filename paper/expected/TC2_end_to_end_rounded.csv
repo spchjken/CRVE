@@ -1,0 +1,7 @@
+panel,method,FiQA,Quora,Biology,NQ,HotpotQA,median_ms,overhead_vs_bm25_ms_median,overhead_vs_bm25_ms_min,overhead_vs_bm25_ms_max
+end_to_end,BM25,27.3,13.9,17.4,28.8,48.7,27.3,0.0,0.0,0.0
+end_to_end,RM3,36.8,22.3,26.8,64.9,110.2,36.8,9.4,8.4,61.5
+end_to_end,Bo1,35.3,22.0,27.2,56.5,98.6,35.3,9.8,7.9,49.9
+end_to_end,BGE-QE,35.8,22.2,29.7,53.6,84.4,35.8,12.3,8.3,35.7
+end_to_end,CRVE,34.1,23.1,35.8,40.7,58.6,35.8,9.9,6.8,18.5
+end_to_end,LLM-Q2E,575.7,608.6,711.0,599.5,623.2,608.6,574.5,548.4,693.7

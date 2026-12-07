@@ -1,0 +1,12 @@
+{
+  "collection": "bright_stackoverflow",
+  "queries": 67,
+  "candidate_mismatches": 0,
+  "top5_mismatches": 0,
+  "examples": [],
+  "seconds": 26.5,
+  "encoder": "onnxruntime",
+  "max_abs_vector_difference": 1.7881393432617188e-07,
+  "pool_mismatches_vs_stored": 0,
+  "pool_mismatches_vs_torch_vectors": 0
+}

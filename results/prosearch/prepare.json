@@ -1,0 +1,74 @@
+{
+ "pro_cell_culture": {
+  "documents": 46004,
+  "empty_documents_skipped": 0,
+  "queries": 284,
+  "judged_pairs": 2011,
+  "sha256": {
+   "corpus.jsonl": "1e382f9bfec86305f85e6f6dae971d13387fb2a1baf0571d3e550ce78fdb262e",
+   "queries.jsonl": "a4dab7d5c2e07722fecd8bd444204edd72a618c4203cded7ea97f2719242da65",
+   "qrels/test.tsv": "40220985190e9d86c1b2731b88735123672e079647115bca7c031578dd6f1fea"
+  },
+  "queries_without_positive_dropped": 0
+ },
+ "pro_electrochemistry": {
+  "documents": 91375,
+  "empty_documents_skipped": 0,
+  "queries": 201,
+  "judged_pairs": 1753,
+  "sha256": {
+   "corpus.jsonl": "76e25667dba897067eed8b6d9910dcbfaf85636417333aa444bf987211046909",
+   "queries.jsonl": "c536aa9bc1163163186534126eaf3c715db2b1ebdf5a52a08977c43da45440c4",
+   "qrels/test.tsv": "512ebb251465720f5723c842310fb97e1233eefcd7e0a66499da19aa776d4b5b"
+  },
+  "queries_without_positive_dropped": 0
+ },
+ "pro_immunotechnology": {
+  "documents": 93315,
+  "empty_documents_skipped": 0,
+  "queries": 264,
+  "judged_pairs": 2384,
+  "sha256": {
+   "corpus.jsonl": "1a4566f592abd27fe287fcc25f3cb295821914eef61db56137232003601d52fc",
+   "queries.jsonl": "f5ea2ae2a69eeceb77df80b36494e78bbb4144a41ef22799a413a847dac744bf",
+   "qrels/test.tsv": "5183f59b3ec53e5e571f8496870f58984c2d95b13f24d956e985639975a2ff2c"
+  },
+  "queries_without_positive_dropped": 0
+ },
+ "pro_inorganic_materials": {
+  "documents": 46136,
+  "empty_documents_skipped": 0,
+  "queries": 247,
+  "judged_pairs": 990,
+  "sha256": {
+   "corpus.jsonl": "501a5544bc0e6b3adf8f44ab7157fd54e5e93a591fec7f3439ce9cd1cfad5f14",
+   "queries.jsonl": "887037f3e75c53f45bba12232e84680dae00d94b24514b5e94abc3a1ff8bbc03",
+   "qrels/test.tsv": "f43bea92c6872bf6973375e847001f88289f0fdb170b0da1f5606ebfe80338f4"
+  },
+  "queries_without_positive_dropped": 0
+ },
+ "pro_organic_synthesis": {
+  "documents": 30371,
+  "empty_documents_skipped": 0,
+  "queries": 252,
+  "judged_pairs": 2461,
+  "sha256": {
+   "corpus.jsonl": "34a89a6cd84ce6421df8f6f30656a8093710303a21ade39be8c3b0c4fd870ed9",
+   "queries.jsonl": "3484f695a7a979df9fc5045aa5639dd6ee8b2cde0aa7b32e9ef4613441356b2b",
+   "qrels/test.tsv": "64993551f3519e12ee072bd4b686623ea197ddba79732ae98af555947462c4d5"
+  },
+  "queries_without_positive_dropped": 0
+ },
+ "pro_polymer_materials": {
+  "documents": 50977,
+  "empty_documents_skipped": 0,
+  "queries": 267,
+  "judged_pairs": 1243,
+  "sha256": {
+   "corpus.jsonl": "45df77e13d66f2b3dac71be5de026fd390054e3bcf8acc304078411d5143247f",
+   "queries.jsonl": "f46d2b3ac238d35008b67b3fae01dab25d6a627c2e6b8c1cf61a255d57efddab",
+   "qrels/test.tsv": "aba98cd205babda3827df362de03b4db15be48262dc6de13d41d2d5157d08d23"
+  },
+  "queries_without_positive_dropped": 0
+ }
+}

@@ -1,0 +1,33 @@
+group,base,contrast,metric,macro,ci95_low,ci95_high,reading,rel_pct
+under 1M,BM25,CRVE - POOL,ndcg10,-0.0005,-0.0034,0.0024,uncertain,-0.2
+under 1M,BM25,CRVE - POOL,recall1000,0.0023,0.0008,0.0039,above zero,0.3
+under 1M,BM25,CRVE - MEAN,ndcg10,0.0058,0.0027,0.0088,above zero,2.3
+under 1M,BM25,CRVE - MEAN,recall1000,-0.0007,-0.0028,0.0013,uncertain,-0.1
+under 1M,BM25,CRVE - COOC,ndcg10,-0.0009,-0.0030,0.0012,uncertain,-0.4
+under 1M,BM25,CRVE - COOC,recall1000,-0.0010,-0.0024,0.0003,uncertain,-0.1
+under 1M,BM25,CRVE - LEX,ndcg10,0.0025,0.0003,0.0047,above zero,1.0
+under 1M,BM25,CRVE - LEX,recall1000,0.0010,-0.0007,0.0026,uncertain,0.1
+under 1M,DPH,CRVE - POOL,ndcg10,0.0007,-0.0020,0.0034,uncertain,0.2
+under 1M,DPH,CRVE - POOL,recall1000,0.0029,0.0010,0.0054,above zero,0.4
+under 1M,DPH,CRVE - MEAN,ndcg10,0.0080,0.0051,0.0110,above zero,3.0
+under 1M,DPH,CRVE - MEAN,recall1000,0.0010,-0.0009,0.0036,uncertain,0.2
+under 1M,DPH,CRVE - COOC,ndcg10,0.0020,0.0001,0.0040,above zero,0.7
+under 1M,DPH,CRVE - COOC,recall1000,0.0013,-0.0007,0.0038,uncertain,0.2
+under 1M,DPH,CRVE - LEX,ndcg10,0.0016,-0.0006,0.0038,uncertain,0.6
+under 1M,DPH,CRVE - LEX,recall1000,0.0016,0.0006,0.0026,above zero,0.2
+over 1M,BM25,CRVE - POOL,ndcg10,-0.0026,-0.0044,-0.0008,below zero,-0.7
+over 1M,BM25,CRVE - POOL,recall1000,0.0015,0.0001,0.0033,above zero,0.2
+over 1M,BM25,CRVE - MEAN,ndcg10,0.0021,0.0003,0.0039,above zero,0.6
+over 1M,BM25,CRVE - MEAN,recall1000,0.0011,-0.0003,0.0025,uncertain,0.1
+over 1M,BM25,CRVE - COOC,ndcg10,0.0000,-0.0009,0.0008,uncertain,0.0
+over 1M,BM25,CRVE - COOC,recall1000,0.0006,-0.0005,0.0019,uncertain,0.1
+over 1M,BM25,CRVE - LEX,ndcg10,0.0029,0.0013,0.0045,above zero,0.8
+over 1M,BM25,CRVE - LEX,recall1000,0.0010,-0.0002,0.0023,uncertain,0.1
+over 1M,DPH,CRVE - POOL,ndcg10,-0.0042,-0.0060,-0.0024,below zero,-1.0
+over 1M,DPH,CRVE - POOL,recall1000,0.0016,0.0004,0.0029,above zero,0.2
+over 1M,DPH,CRVE - MEAN,ndcg10,0.0006,-0.0014,0.0025,uncertain,0.1
+over 1M,DPH,CRVE - MEAN,recall1000,0.0006,-0.0007,0.0019,uncertain,0.1
+over 1M,DPH,CRVE - COOC,ndcg10,0.0001,-0.0010,0.0011,uncertain,0.0
+over 1M,DPH,CRVE - COOC,recall1000,-0.0002,-0.0010,0.0004,uncertain,0.0
+over 1M,DPH,CRVE - LEX,ndcg10,0.0018,0.0003,0.0034,above zero,0.4
+over 1M,DPH,CRVE - LEX,recall1000,0.0016,0.0005,0.0027,above zero,0.2

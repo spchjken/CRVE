@@ -15,6 +15,7 @@ python scripts/download_data.py --verify-only    # only the checksums
 |---|---|---|
 | 13 BEIR: ArguAna, Climate-FEVER, DBPedia-Entity, FEVER, FiQA, HotpotQA, NFCorpus, NQ, Quora, SCIDOCS, SciFact, TREC-COVID, Touché-2020 | `https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/<name>.zip` | `beir/<name>/corpus.jsonl`, `queries.jsonl`, `qrels/test.tsv` |
 | 12 BRIGHT: AoPS, Biology, Earth Science, Economics, LeetCode, Pony, Psychology, Robotics, Stack Overflow, Sustainable Living, TheoremQA-Questions, TheoremQA-Theorems | Hugging Face `xlangai/BRIGHT`, revision `3066d29c9651a576c8aba4832d249807b181ecae` | `bright/documents/<domain>-00000-of-00001.parquet`, `bright/examples/<domain>-00000-of-00001.parquet` |
+| 6 ProSearch (out-of-sample S2 validation, Supplementary Section S4): `cell_culture`, `electrochemistry`, `immunotechnology`, `inorganic_materials`, `organic_synthesis`, `polymer_materials` | Hugging Face `kg4sci/ProSearch`, revision `7f9d68bfa9744c3cea5c18460af72676b8e09cbb` (`scripts/prepare_prosearch.py`) | `beir/pro_<domain>/corpus.jsonl`, `queries.jsonl`, `qrels/test.tsv` (checked against `results/prosearch/prepare.json`) |
 
 `configs/data_checksums.json` holds the SHA-256 of these 63 files as used for the paper. The stored Gate 1 sidecars and
 context sidecars record the corpus hash and are only loaded against identical corpora.

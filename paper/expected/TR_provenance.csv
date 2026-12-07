@@ -1,0 +1,7 @@
+subset,queries,collections,information_used,role_design
+Held-out (Table 3a),30541,11,"Text + BM25 (568 <1M exploratory runs, no parameters tuned)",Main evaluation (except post-hoc S2)
+Unseen-query sample,1131,9,Text + BM25 -> Labels,Check w=0.20; choose 2 Gate 1 channels
+New-collection sample,853,9,Text + BM25 -> Labels,Check K=5; choose 2 Gate 1 channels
+Weighting-test sample,1000,5,Text + BM25 -> Labels,Test weighting (kept flat); choose 2 Gate 1 channels
+Development (retained),99,2,Text + Scores + Labels,"Choose max, w, K (50 q); early runs (49 q)"
+Excluded from paper,994,18,Text + Scores + Labels,"Choose max, w, K (450 q); early runs (544 q)"

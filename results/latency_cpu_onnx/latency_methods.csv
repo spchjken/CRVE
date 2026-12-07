@@ -1,0 +1,8 @@
+method,median_of_medians_ms,added_over_bm25_ms_median,added_over_bm25_ms_min,added_over_bm25_ms_max
+bm25,27.3,0.0,0.0,0.0
+bm25_bge_qe,35.8,12.3,8.3,35.7
+bm25_bo1,35.3,9.8,7.9,49.9
+bm25_llm_q2e,608.6,574.5,548.4,693.7
+bm25_rm3,36.8,9.4,8.4,61.5
+crve_inram,35.8,9.9,6.8,18.5
+pool_inram,35.8,16.8,8.5,18.2

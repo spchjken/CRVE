@@ -1,7 +1,8 @@
 %=================================================================
 % Supplementary Materials of the paper
 % "CRVE: Low-Risk, LLM-Free Query Expansion for Lexical Retrieval from Stored Corpus Contexts".
-% Section S1 (Tables S1-S4) and Section S2 (Tables S5 and S6); references to the paper are written out as numbers.
+% Section S1 (Tables S1-S4), Section S2 (Tables S5-S6), Section S3 (Tables S7-S8), and Section S4 (Tables S9-S10);
+% references to the paper are written out as numbers.
 % Build: latexmk -pdf CRVE_supplementary.tex
 %=================================================================
 \documentclass[10pt,a4paper]{article}
@@ -33,7 +34,7 @@
 \begin{document}
 \maketitle
 
-\noindent Section~S1 (Tables~S1--S4) and Section~S2 (Tables~S5 and S6) accompany the paper. Section, table and figure numbers without the prefix S refer to the paper. Elsewhere, S1 and S2 name the chunk-selection scores of the context sidecar (Section~3.2 of the paper): ``\method S1'' and ``\method S2'' are \method with the sidecar chunks chosen by that score. Code, stored results and the scripts that regenerate every table are in the repository at \url{https://github.com/spchjken/CRVE} (\texttt{paper/README.md} maps each table to its script and output file).
+\noindent Sections~S1--S4 (Tables~S1--S10) accompany the paper: Section~S1 reports per-collection tuning on both sides (Tables~S1--S4); Section~S2 reports offline build cost across all 25 collections and query-time latency on five representative collections (Tables~S5--S6); Section~S3 details query-level risk and collection-level loss threshold sensitivity (Tables~S7--S8); and Section~S4 presents the out-of-sample validation on ProSearch (Tables~S9--S10). Section, table and figure numbers without the prefix S refer to the paper. Elsewhere, S1 and S2 name the chunk-selection scores of the context store (Section~3.2 of the paper): ``\method S1'' and ``\method S2'' denote \method with chunks selected by that score, and ``\method'' without suffix denotes the default S2 configuration. Code, stored results and the scripts that regenerate every table are in the repository at \url{https://github.com/spchjken/CRVE} (\texttt{paper/README.md} maps each table to its script and output file).
 
 \section{Tuning on Both Sides}\label{app:tuned}
 
@@ -259,88 +260,233 @@ RM3/Bo1 best of both & oracle & 1 & 2 & HotpotQA & $-0.0236$ & $-3.8$ & $+0.0036
 
 
 \FloatBarrier
-\section{Cost of the Research Implementation}\label{app:cost}
+\section{Offline Build Cost and Query Latency}\label{app:cost}
 
-Table~\ref{tab:C-build} gives the offline build cost per collection and Table~\ref{tab:C-latency} the query latency on the experiment machine. Our latency is that of a research implementation (Python, through PyTerrier) set against Terrier's native PRF implementations. Most of the overhead of \method over BM25 is implementation cost, in the per-call PyTerrier overhead of the lexical profile channel of Gate~1 and in the Python-side query encoding, rather than cost inherent to the method: the retrieval with the five added terms itself costs about 5 to 17~ms more than BM25 when the query is encoded on the CPU. Native implementations of Gate~1 and Gate~2 are expected to narrow the gap to PRF. LLM-Q2E takes 604 to 757~ms per query; the timed generations are fresh and differ from the cached generations of the effectiveness runs on 44\% of the timed queries. On the five large collections the build figures are lower bounds, since the co-occurrence lists were computed only for the anchors of the evaluated queries.
+All cost and latency measurements were recorded on a single consumer workstation (AMD Ryzen~7 7800X3D, WSL2 Linux~6.6, 15~GiB RAM cap, 4~GiB JVM heap for Terrier~5.11). Offline, \method builds the S2 context store, PPMI co-occurrence lists and lexical profiles in a single corpus pass; a GPU is used only once offline for fp16 chunk encoding (3.8 to 52.0~s across all 25 collections). At query time, \method runs entirely on the CPU using an in-memory implementation of Gate~1 and Gate~2 with ONNX Runtime~1.32.0 (FP32, 4 CPU threads, under 0.5~GiB RAM, zero GPU usage). Across all 25 collections (33,624 evaluated queries), this CPU ONNX engine selects the identical top-5 expansion terms as the reference implementation on 33,623 queries; the single tie-broken query (HotpotQA) leaves all five retrieval metrics (nDCG@10/20/50, Recall@100/1000) unchanged under both BM25 and DPH.
 
-% BEGIN table TC1
+Table~\ref{tab:C-build} reports the offline build time and disk footprint for all 25 collections, complementing the group summary in Section~5.4 of the paper. On the five collections over 1M documents, PPMI co-occurrence lists are built only for the anchors of the evaluated queries, so the reported \method build times and extra disk sizes are lower bounds. Table~\ref{tab:C-latency} reports warm-start per-query median latency on five representative collections (FiQA, Quora, Biology, NQ and HotpotQA): Panel~(a) compares end-to-end latency against BM25, RM3, Bo1, BGE-QE and LLM-Q2E, and Panel~(b) gives the per-stage latency breakdown of \method.
+
+% BEGIN table TC1 (Table S5)
 \begin{table}[!htbp]
-\caption{Offline build cost of \method per collection: build time, peak memory and extra disk. The figures use randomly drawn chunks (seed 42), not S2-selected chunks. Build: total time in minutes, of which encoding in seconds; Peak RSS: peak resident set size (RSS), the resident memory of the build; Extra disk: size of the \method files, also as a percentage of the Terrier index; Chunks: stored chunks.\label{tab:C-build}}
-\begin{adjustwidth}{-\extralength}{0cm}
+\caption{Offline build cost of BM25 and \method (S2 context store, PPMI lists and lexical profiles in a single corpus pass) across all 25 collections, ordered by document count within each group. BM25 build time excludes Java start-up; \method build time includes start-up and lexicon loading (5--19~s under 1M; 31--91~s over 1M) and excludes term-pool selection. All timings are single runs per collection.\label{tab:C-build}}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\fulllength}{>{\raggedright\arraybackslash}Xrrrrrrrr}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xrrrrr}
 \toprule
-Collection & Documents & Build (min) & Encoding (s) & Peak RSS (GiB) & Extra disk (MB) & Index (MB) & Disk / index (\%) & Chunks \\
+Collection & Docs & BM25 Build (s) & \method Build (s) & BM25 Index (MiB) & \method Extra Disk (MiB) \\
 \midrule
-\multicolumn{9}{l}{\emph{Under one million documents}} \\
-SciFact & 5,183 & 0.8 & 7.2 & 2.378 & 61.1 & 25.5 & 239.4 & 18,942 \\
-NFCorpus & 3,633 & 0.5 & 5.4 & 2.980 & 44.4 & 18.6 & 238.9 & 13,755 \\
-TREC-COVID & 171,331 & 11.6 & 49.2 & 5.186 & 312.4 & 287.0 & 108.9 & 154,343 \\
-FiQA & 57,600 & 3.5 & 26.0 & 5.041 & 159.2 & 84.0 & 189.7 & 82,847 \\
-Quora & 522,931 & 3.0 & 29.8 & 4.594 & 153.4 & 212.6 & 72.1 & 158,730 \\
-ArguAna & 8,674 & 0.8 & 8.1 & 2.482 & 64.2 & 25.6 & 250.9 & 20,130 \\
-SCIDOCS & 25,657 & 2.5 & 20.6 & 3.520 & 137.8 & 69.0 & 199.7 & 58,443 \\
-Touché-2020 & 382,545 & 35.9 & 57.1 & 7.628 & 405.2 & 685.1 & 59.2 & 183,630 \\
-AoPS & 188,002 & 8.8 & 39.6 & 4.778 & 173.2 & 165.7 & 104.5 & 125,773 \\
-Economics & 50,220 & 1.9 & 16.6 & 5.298 & 114.2 & 168.8 & 67.7 & 54,709 \\
-LeetCode & 413,932 & 19.2 & 57.2 & 5.888 & 313.6 & 577.6 & 54.3 & 180,836 \\
-Stack Overflow & 107,081 & 9.3 & 27.4 & 5.248 & 154.3 & 285.1 & 54.1 & 87,527 \\
-Sustainable Living & 60,792 & 2.0 & 18.3 & 5.311 & 118.2 & 193.5 & 61.1 & 60,160 \\
-Biology & 57,359 & 1.7 & 16.1 & 6.206 & 113.5 & 149.1 & 76.1 & 53,026 \\
-Earth Science & 121,249 & 3.7 & 31.4 & 6.730 & 182.0 & 330.7 & 55.0 & 100,419 \\
-Psychology & 52,835 & 2.1 & 18.0 & 6.683 & 126.5 & 191.0 & 66.2 & 59,872 \\
-Robotics & 61,961 & 1.6 & 16.2 & 6.650 & 88.9 & 74.3 & 119.7 & 54,080 \\
-Pony & 7,894 & 0.2 & 3.6 & 6.504 & 12.1 & 8.3 & 145.6 & 7,693 \\
-TheoremQA-Questions & 188,002 & 8.8 & 40.1 & 6.617 & 173.2 & 165.7 & 104.5 & 125,773 \\
-TheoremQA-Theorems & 23,839 & 1.3 & 12.0 & 6.593 & 43.1 & 23.8 & 181.0 & 33,293 \\
+\multicolumn{6}{l}{\emph{Under 1M (20 collections)}} \\
+NFCorpus & 3,633 & 0.58 & 22 & 19 & 45 \\
+SciFact & 5,183 & 0.82 & 27 & 26 & 61 \\
+Pony & 7,894 & 1.15 & 12 & 8 & 12 \\
+ArguAna & 8,674 & 1.34 & 26 & 26 & 64 \\
+TheoremQA-Theorems & 23,839 & 2.12 & 32 & 24 & 46 \\
+SCIDOCS & 25,657 & 2.45 & 54 & 69 & 139 \\
+Economics & 50,220 & 4.24 & 52 & 169 & 116 \\
+Psychology & 52,835 & 4.67 & 57 & 191 & 127 \\
+Biology & 57,359 & 4.51 & 49 & 149 & 113 \\
+FiQA & 57,600 & 4.62 & 68 & 84 & 164 \\
+Sustainable Living & 60,792 & 3.83 & 54 & 193 & 119 \\
+Robotics & 61,961 & 4.88 & 48 & 74 & 90 \\
+Stack Overflow & 107,081 & 8.21 & 137 & 285 & 151 \\
+Earth Science & 121,249 & 9.54 & 91 & 331 & 179 \\
+TREC-COVID & 171,331 & 19.29 & 167 & 287 & 286 \\
+AoPS & 188,002 & 14.80 & 128 & 166 & 172 \\
+TheoremQA-Questions & 188,002 & 14.80 & 129 & 166 & 172 \\
+Touché-2020 & 382,545 & 54.60 & 383 & 685 & 392 \\
+LeetCode & 413,932 & 35.12 & 269 & 578 & 301 \\
+Quora & 522,931 & 10.50 & 72 & 213 & 163 \\
+\textbf{Median (min--max)} & --- & \textbf{4.6} (0.6--54.6) & \textbf{55} (12--383) & \textbf{166} (8--685) & \textbf{133} (12--392) \\
 \midrule
-\multicolumn{9}{l}{\emph{Over one million documents (lower bounds$^{\dagger}$)}} \\
-NQ & 2,681,468 & 62.4$^{\dagger}$ & 59.8 & 2.476$^{\dagger}$ & 324.7 & 2304.9 & 14.1 & 193,789 \\
-DBPedia-Entity & 4,635,922 & 72.6$^{\dagger}$ & 59.7 & 2.453$^{\dagger}$ & 302.5 & 4041.0 & 7.5 & 194,873 \\
-HotpotQA & 5,233,329 & 78.3$^{\dagger}$ & 60.6 & 2.430$^{\dagger}$ & 335.3 & 4178.7 & 8.0 & 195,537 \\
-FEVER & 5,416,568 & 132.9$^{\dagger}$ & 61.9 & 2.657$^{\dagger}$ & 355.5 & 5555.7 & 6.4 & 197,098 \\
-Climate-FEVER & 5,416,593 & 133.6$^{\dagger}$ & 62.2 & 2.515$^{\dagger}$ & 349.3 & 5555.7 & 6.3 & 197,099 \\
+\multicolumn{6}{l}{\emph{Over 1M (5 collections, lower bound$^{\dagger}$)}} \\
+NQ & 2,681,468 & 98.21 & 633 & 2,305 & 281 \\
+DBPedia-Entity & 4,635,922 & 248.50 & 756 & 4,041 & 259 \\
+HotpotQA & 5,233,329 & 291.67 & 830 & 4,179 & 297 \\
+FEVER & 5,416,568 & 371.88 & 1,361 & 5,556 & 319 \\
+Climate-FEVER & 5,416,593 & 367.65 & 1,358 & 5,556 & 313 \\
+\textbf{Median (min--max)} & --- & \textbf{292} (98--372) & \textbf{830} (633--1,361) & \textbf{4,179} (2,305--5,556) & \textbf{297} (259--319) \\
 \bottomrule
 \end{tabularx}
-\end{adjustwidth}
-\noindent{\footnotesize{$^{\dagger}$ Lower bounds: the co-occurrence lists are restricted to the anchors of the tested queries, and the peak memory excludes the PPMI step, which was not measured, because the full co-occurrence lists do not fit the RAM budget with the current code.}}
+\noindent{\footnotesize{$^{\dagger}$ Over 1M documents, PPMI co-occurrence lists are built only for the anchors of evaluated queries, so \method build time and extra disk are lower bounds.}}
 \end{table}
 % END table TC1
 
-% BEGIN table TC2
+% BEGIN table TC2 (Table S6)
 \begin{table}[!htbp]
-\caption{Query latency of BM25, its expansion variants and \method on five collections (milliseconds per query, one query at a time; p90 denotes the 90th percentile). Implementation caveats: Section~\ref{app:cost}. \method is timed with randomly drawn chunks (seed 42); Gate 2 scores at most $L \cdot n$ stored vectors whichever score chose them, and the S2 sidecar was not timed. Number of queries timed in brackets after each collection.\label{tab:C-latency}}
-\begin{adjustwidth}{-\extralength}{0cm}
-\small
-\begin{tabularx}{\fulllength}{>{\raggedright\arraybackslash}Xccccc}
+\caption{Query-time latency on five representative collections (medians in ms per query, one query per call after a full warm-up pass; 100 queries per collection, 53 on Biology). \method runs via the in-memory CPU ONNX engine (FP32, 4 CPU threads, under 0.5~GiB RAM, 0 GPU at query time; GPU used only offline for fp16 chunk encoding, 3.8--52.0~s). Panel~(a): end-to-end latency compared with BM25 and the four expansion baselines. Panel~(b): per-stage latency breakdown of \method.\label{tab:C-latency}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xrrrrrrr}
 \toprule
-Median (p90), ms & FiQA (100) & Quora (100) & Biology (53) & NQ (100) & HotpotQA (100) \\
+\multicolumn{8}{l}{\emph{(a) End-to-end median latency (ms), BM25 base}} \\
+Method & FiQA & Quora & Biology & NQ & HotpotQA & Median & Overhead vs.\ BM25 (min--max) \\
 \midrule
-\multicolumn{6}{l}{\emph{Total time per query, with BM25 as base}} \\
-BM25 & 24.2 (26.2) & 13.7 (16.1) & 16.8 (19.1) & 28.2 (38.4) & 46.5 (81.5) \\
-RM3 & 33.5 (35.5) & 22.3 (26.3) & 27.3 (31.5) & 63.7 (88.1) & 105.3 (185.1) \\
-Bo1 & 32.3 (34.2) & 22.3 (26.2) & 26.5 (36.0) & 55.3 (78.9) & 94.7 (177.9) \\
-BGE-QE$^{a}$ & 33.2 (35.9) & 21.1 (24.5) & 27.7 (33.4) & 48.7 (66.5) & 81.7 (126.2) \\
-LLM-Q2E$^{b}$ & 603.5 (749.7) & 681.7 (835.2) & 757.0 (924.5) & 660.3 (840.4) & 666.1 (821.7) \\
-\method, encoding on CPU & 78.3 (85.3) & 79.1 (86.9) & 92.3 (105.2) & 79.0 (98.8) & 101.1 (140.4) \\
-\method, encoding on GPU$^{c}$ & 66.2 (73.2) & 52.4 (62.4) & 67.4 (76.5) & 73.8 (90.9) & 108.3 (230.1) \\
+BM25 & 27.3 & 13.9 & 17.4 & 28.8 & 48.7 & 27.3 & --- \\
+RM3 & 36.8 & 22.3 & 26.8 & 64.9 & 110.2 & 36.8 & $+9.4$ (8.4--61.5) \\
+Bo1 & 35.3 & 22.0 & 27.2 & 56.5 & 98.6 & 35.3 & $+9.8$ (7.9--49.9) \\
+BGE-QE$^{a}$ & 35.8 & 22.2 & 29.7 & 53.6 & 84.4 & 35.8 & $+12.3$ (8.3--35.7) \\
+\textbf{\method} & \textbf{34.1} & \textbf{23.1} & \textbf{35.8} & \textbf{40.7} & \textbf{58.6} & \textbf{35.8} & \textbf{$+9.9$ (6.8--18.5)} \\
+LLM-Q2E$^{b}$ & 575.7 & 608.6 & 711.0 & 599.5 & 623.2 & 608.6 & $+574.5$ (548.4--693.7) \\
+\bottomrule
+\end{tabularx}
+
+\vspace{6pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xrrrrrr}
+\toprule
+\multicolumn{7}{l}{\emph{(b) Per-stage median latency of \method (ms, CPU ONNX FP32, 4 threads)}} \\
+Collection & BM25 (ms) & Gate~1 (ms) & Encode CPU (ms) & Gate~2 (ms) & Retrieval (ms) & \method Total (ms) \\
 \midrule
-\multicolumn{6}{l}{\emph{Stages of \method (median, ms)}} \\
-Gate 1, CPU & 21.6 & 20.1 & 29.5 & 20.7 & 19.2 \\
-Query encoding, CPU & 19.8 & 33.1 & 33.2 & 12.8 & 10.3 \\
-Gate 2, CPU & 5.0 & 6.2 & 4.9 & 5.2 & 5.3 \\
-Retrieval, CPU & 30.5 & 18.8 & 21.5 & 39.4 & 63.3 \\
-Gate 1, GPU$^{c}$ & 21.7 & 19.9 & 28.0 & 20.9 & 19.1 \\
-Query encoding, GPU$^{c}$ & 7.6 & 7.0 & 8.8 & 7.4 & 8.1 \\
-Gate 2, GPU$^{c}$ & 5.0 & 5.5 & 5.0 & 5.5 & 5.1 \\
-Retrieval, GPU$^{c}$ & 30.6 & 18.1 & 21.6 & 39.6 & 71.1 \\
+FiQA & 27.3 & 0.87 & 3.96 & 1.11 & 28.07 & 34.1 \\
+Quora & 13.9 & 0.71 & 3.75 & 1.09 & 17.46 & 23.1 \\
+Biology & 17.4 & 1.44 & 14.27 & 0.98 & 18.39 & 35.8 \\
+NQ & 28.8 & 0.83 & 4.03 & 1.40 & 33.87 & 40.7 \\
+HotpotQA & 48.7 & 1.00 & 5.27 & 1.38 & 51.48 & 58.6 \\
+\bottomrule
+\end{tabularx}
+\noindent{\footnotesize{$^{a}$ BGE-QE encodes out-of-vocabulary query words on the GPU, as in its pipeline. $^{b}$ \texttt{qwen3.5:4b} through Ollama (fresh generation on the GPU for each timed query). Stage medians in Panel~(b) need not sum exactly to the total median.}}
+\end{table}
+% END table TC2
+
+
+\FloatBarrier
+\section{Query-Level Risk and Threshold Sensitivity}\label{app:risk}
+
+Section~5.2 of the paper defines ``low risk'' at the collection level and summarizes query-level risk and threshold sensitivity. Table~\ref{tab:S-query-risk} gives the full query-level risk breakdown across all four evaluation groups (under 1M and over 1M documents, over BM25 and DPH) for \method and all four baselines, measured against each method's own base retriever. Pooled shares weight every query equally: under 1M documents, Quora contributes 9,950 of the 14,166 queries (70\%), and BM25 already achieves $\text{nDCG@10} = 1$ on 60\% of Quora queries. Excluding Quora under 1M BM25, \method helps 17.0\% of queries, leaves 73.0\% unchanged and hurts 10.1\%.
+
+Table~\ref{tab:S-thresholds} reports the number of collections (out of 25) whose macro nDCG@10 drops by more than each of seven absolute and relative loss thresholds (from $>0.001$ to $>5\%$ of the base score) for both BM25 and DPH.
+
+% BEGIN table TS7 (Table S7)
+\begin{table}[!htbp]
+\caption{Query-level risk across all four groups (pooled across queries against each method\textquotesingle s own base retriever, nDCG@10). Helped / Unchanged / Hurt: share of queries whose nDCG@10 rises, stays equal, or falls; Mean loss (hurt): average nDCG@10 drop among hurt queries; Loss $> 0.1$ (\% all): share of all queries losing more than 0.10 nDCG@10.\label{tab:S-query-risk}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xrrrrr}
+\toprule
+Method & Helped (\%) & Unchanged (\%) & Hurt (\%) & Mean loss (hurt) & Loss $> 0.1$ (\% all) \\
+\midrule
+\multicolumn{6}{l}{\emph{Under 1M, BM25 (14,166 queries, 20 collections)}} \\
+\textbf{\method} & \textbf{8.0} & \textbf{80.3} & \textbf{11.7} & \textbf{0.161} & \textbf{5.8} \\
+RM3 & 9.6 & 73.9 & 16.5 & 0.199 & 10.5 \\
+Bo1 & 8.8 & 73.0 & 18.2 & 0.231 & 11.5 \\
+BGE-QE & 6.9 & 80.0 & 13.1 & 0.189 & 7.4 \\
+LLM-Q2E & 7.4 & 84.7 & 8.0 & 0.156 & 3.9 \\
+\midrule
+\multicolumn{6}{l}{\emph{Under 1M, DPH (14,166 queries, 20 collections)}} \\
+\textbf{\method} & \textbf{6.7} & \textbf{79.8} & \textbf{13.5} & \textbf{0.148} & \textbf{6.4} \\
+RM3 & 8.5 & 69.0 & 22.5 & 0.232 & 15.2 \\
+Bo1 & 6.5 & 64.5 & 29.1 & 0.260 & 20.1 \\
+BGE-QE & 5.2 & 74.6 & 20.2 & 0.204 & 12.6 \\
+LLM-Q2E & 6.9 & 81.9 & 11.3 & 0.178 & 6.3 \\
+\midrule
+\multicolumn{6}{l}{\emph{Over 1M, BM25 (19,458 queries, 5 collections)}} \\
+\textbf{\method} & \textbf{8.8} & \textbf{82.9} & \textbf{8.4} & \textbf{0.119} & \textbf{3.2} \\
+RM3 & 13.2 & 61.9 & 24.9 & 0.223 & 18.5 \\
+Bo1 & 14.9 & 63.4 & 21.7 & 0.230 & 15.2 \\
+BGE-QE & 12.1 & 70.9 & 17.0 & 0.173 & 9.8 \\
+LLM-Q2E & 10.3 & 84.7 & 5.1 & 0.124 & 2.0 \\
+\midrule
+\multicolumn{6}{l}{\emph{Over 1M, DPH (19,458 queries, 5 collections)}} \\
+\textbf{\method} & \textbf{8.8} & \textbf{79.7} & \textbf{11.5} & \textbf{0.132} & \textbf{5.1} \\
+RM3 & 14.1 & 62.6 & 23.3 & 0.216 & 17.4 \\
+Bo1 & 14.6 & 59.6 & 25.8 & 0.249 & 19.0 \\
+BGE-QE & 9.6 & 65.6 & 24.8 & 0.209 & 16.7 \\
+LLM-Q2E & 11.4 & 83.4 & 5.2 & 0.130 & 2.2 \\
+\bottomrule
+\end{tabularx}
+\noindent{\footnotesize{Under 1M documents, Quora accounts for 70\% of all pooled queries (9,950 / 14,166), and BM25 already reaches $\text{nDCG@10} = 1$ on 60\% of Quora queries. Excluding Quora under 1M BM25, \method helps 17.0\%, leaves 73.0\% unchanged, and hurts 10.1\%.}}
+\end{table}
+% END table TS7
+
+% BEGIN table TS8 (Table S8)
+\begin{table}[!htbp]
+\caption{Collection-level loss threshold sensitivity across all 25 collections (count of collections lowered by more than each threshold in macro nDCG@10, out of 25), over BM25 and DPH.\label{tab:S-thresholds}}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xrrrrr}
+\toprule
+Loss threshold & \method & RM3 & Bo1 & BGE-QE & LLM-Q2E \\
+\midrule
+\multicolumn{6}{l}{\emph{Over BM25 (out of 25 collections)}} \\
+$> 0.001$ & 3 & 20 & 11 & 15 & 2 \\
+$> 0.002$ & 2 & 19 & 10 & 15 & 1 \\
+$> 0.005$ \emph{(paper)} & 1 & 19 & 9 & 10 & 0 \\
+$> 0.01$ & 1 & 14 & 9 & 8 & 0 \\
+$> 0.02$ & 0 & 7 & 7 & 4 & 0 \\
+$> 1\%$ of base & 3 & 19 & 10 & 14 & 2 \\
+$> 5\%$ of base & 0 & 15 & 8 & 7 & 0 \\
+\midrule
+\multicolumn{6}{l}{\emph{Over DPH (out of 25 collections)}} \\
+$> 0.001$ & 3 & 14 & 16 & 19 & 2 \\
+$> 0.002$ & 2 & 14 & 15 & 19 & 2 \\
+$> 0.005$ \emph{(paper)} & 2 & 13 & 15 & 18 & 2 \\
+$> 0.01$ & 1 & 10 & 13 & 17 & 1 \\
+$> 0.02$ & 1 & 6 & 9 & 12 & 0 \\
+$> 1\%$ of base & 2 & 13 & 15 & 19 & 2 \\
+$> 5\%$ of base & 0 & 7 & 13 & 16 & 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+% END table TS8
+
+
+\FloatBarrier
+\section{Out-of-Sample Validation on ProSearch}\label{app:prosearch}
+
+To validate the frozen S2 chunk-selection rule outside the 25 evaluation collections (Section~5.3.3 of the paper), we evaluated \method with all settings fixed (nothing re-selected or re-tuned) on ProSearch (\url{https://huggingface.co/datasets/kg4sci/ProSearch}, Hugging Face revision \texttt{7f9d68bfa9744c3cea5c18460af72676b8e09cbb}), comprising six unseen scientific and technical domains (\texttt{cell\_culture}, \texttt{electrochemistry}, \texttt{immunotechnology}, \texttt{inorganic\_materials}, \texttt{organic\_synthesis}, and \texttt{polymer\_materials}; 358,178 paragraphs and 1,515 queries in total, equal domain weights). ProSearch queries and relevance labels are generated by large language models, which should be borne in mind when interpreting absolute scores and comparisons with LLM-Q2E. The primary purpose of S2 is to provide a fixed, deterministic and reproducible chunk-selection rule in place of random sampling; across both the 25 benchmark collections and ProSearch, S2 preserves the retrieval gain over the base retriever and performs comparably to or slightly ahead of random chunk selection on most metrics.
+
+Table~\ref{tab:S-prosearch-s2} gives all five declared metrics (nDCG@10, nDCG@20, nDCG@50, Recall@100 and Recall@1000) over BM25 and DPH for frozen \method (S2) against the base retriever and the mean of six random chunk stores (seeds 42 and 1--5). Table~\ref{tab:S-prosearch-baselines} presents a descriptive follow-up comparing \method against the four expansion baselines (RM3, Bo1, BGE-QE and LLM-Q2E) at the paper's fixed settings.
+
+% BEGIN table TS9 (Table S9)
+\begin{table}[!htbp]
+\caption{Out-of-sample S2 validation on ProSearch (6 unseen domains, 1,515 queries, equal domain weights, fixed \method settings). Difference, percentage of the base level, and paired 95\% query-bootstrap interval (10,000 replicates, seed 42). ProSearch queries and labels are LLM-generated.\label{tab:S-prosearch-s2}}
+\begin{adjustwidth}{-\extralength}{0cm}
+\fontsize{8}{9.6}\selectfont
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\fulllength}{>{\raggedright\arraybackslash}Xlccc}
+\toprule
+Retriever (base nDCG@10) & Metric & S2 $-$ base & Random mean $-$ base & S2 $-$ random mean \\
+\midrule
+BM25 (0.2653) & nDCG@10 & $+0.0087$ ($+3.3\%$) $[+0.0044, +0.0130]$ & $+0.0090$ ($+3.4\%$) $[+0.0053, +0.0128]$ & $-0.0003$ ($-0.1\%$) $[-0.0033, +0.0026]$ \\
+BM25 & nDCG@20 & $+0.0101$ ($+3.5\%$) $[+0.0063, +0.0140]$ & $+0.0093$ ($+3.2\%$) $[+0.0059, +0.0126]$ & $+0.0009$ ($+0.3\%$) $[-0.0017, +0.0035]$ \\
+BM25 & nDCG@50 & $+0.0104$ ($+3.3\%$) $[+0.0068, +0.0139]$ & $+0.0100$ ($+3.1\%$) $[+0.0071, +0.0130]$ & $+0.0003$ ($+0.1\%$) $[-0.0022, +0.0029]$ \\
+BM25 & Recall@100 & $+0.0123$ ($+2.5\%$) $[+0.0073, +0.0174]$ & $+0.0149$ ($+3.0\%$) $[+0.0107, +0.0191]$ & $-0.0026$ ($-0.5\%$) $[-0.0058, +0.0006]$ \\
+BM25 & Recall@1000 & $+0.0126$ ($+1.6\%$) $[+0.0091, +0.0162]$ & $+0.0099$ ($+1.3\%$) $[+0.0075, +0.0123]$ & $+0.0027$ ($+0.4\%$) $[-0.00001, +0.0055]$ \\
+\midrule
+DPH (0.2616) & nDCG@10 & $+0.0131$ ($+5.0\%$) $[+0.0091, +0.0172]$ & $+0.0112$ ($+4.3\%$) $[+0.0079, +0.0147]$ & $+0.0018$ ($+0.7\%$) $[-0.0010, +0.0047]$ \\
+DPH & nDCG@20 & $+0.0145$ ($+5.1\%$) $[+0.0110, +0.0181]$ & $+0.0117$ ($+4.1\%$) $[+0.0087, +0.0147]$ & $+0.0028$ ($+1.0\%$) $[+0.0002, +0.0055]$ \\
+DPH & nDCG@50 & $+0.0162$ ($+5.2\%$) $[+0.0128, +0.0197]$ & $+0.0138$ ($+4.4\%$) $[+0.0109, +0.0169]$ & $+0.0023$ ($+0.7\%$) $[-0.0002, +0.0049]$ \\
+DPH & Recall@100 & $+0.0176$ ($+3.6\%$) $[+0.0133, +0.0220]$ & $+0.0182$ ($+3.7\%$) $[+0.0144, +0.0220]$ & $-0.0006$ ($-0.1\%$) $[-0.0034, +0.0021]$ \\
+DPH & Recall@1000 & $+0.0133$ ($+1.8\%$) $[+0.0096, +0.0172]$ & $+0.0097$ ($+1.3\%$) $[+0.0071, +0.0126]$ & $+0.0036$ ($+0.5\%$) $[+0.0009, +0.0064]$ \\
 \bottomrule
 \end{tabularx}
 \end{adjustwidth}
-\noindent{\footnotesize{$^{a}$ BGE-QE encodes the query on the GPU, as in its pipeline, and the encoding is included. $^{b}$ qwen3.5:4b through Ollama, a fresh generation for every timed query; the model is reloaded every 20 queries. $^{c}$ From a separate timing session, not the session of the other rows; the CPU configuration measured in that session gives 78 to 103 ms; on HotpotQA the GPU row (108.3 ms) is slower than the CPU row (101.1 ms) because of variation in retrieval. The top five terms are the same as with the CPU configuration for every query.}}
 \end{table}
-% END table TC2
+% END table TS9
+
+% BEGIN table TS10 (Table S10)
+\begin{table}[!htbp]
+\caption{Descriptive follow-up on ProSearch: \method versus the four fixed expansion baselines (nDCG@10, 6 domains, 1,515 queries, equal domain weights). Holm-adjusted paired query-bootstrap intervals over the eight contrasts (four baselines $\times$ two base retrievers). Relative percentages in the contrast columns divide by the baseline\textquotesingle s nDCG@10. ProSearch queries and labels are LLM-generated.\label{tab:S-prosearch-baselines}}
+\begin{adjustwidth}{-\extralength}{0cm}
+\fontsize{8}{9.6}\selectfont
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\fulllength}{>{\raggedright\arraybackslash}Xrccrcc}
+\toprule
+ & \multicolumn{3}{c}{BM25 base} & \multicolumn{3}{c}{DPH base} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Method & nDCG@10 & Gain vs.\ base & \method $-$ method [Holm CI] & nDCG@10 & Gain vs.\ base & \method $-$ method [Holm CI] \\
+\midrule
+Base & 0.2653 & --- & --- & 0.2616 & --- & --- \\
+\textbf{\method} & \textbf{0.2739} & \textbf{$+0.0087$ ($+3.3\%$)} & --- & \textbf{0.2747} & \textbf{$+0.0131$ ($+5.0\%$)} & --- \\
+RM3 & 0.2531 & $-0.0121$ ($-4.6\%$) & $+0.0208$ ($+8.2\%$) $[+0.0110, +0.0309]$ & 0.2606 & $-0.0010$ ($-0.4\%$) & $+0.0141$ ($+5.4\%$) $[+0.0052, +0.0235]$ \\
+Bo1 & 0.2628 & $-0.0025$ ($-0.9\%$) & $+0.0112$ ($+4.2\%$) $[+0.0037, +0.0188]$ & 0.2641 & $+0.0025$ ($+0.9\%$) & $+0.0106$ ($+4.0\%$) $[+0.0031, +0.0181]$ \\
+BGE-QE & 0.2509 & $-0.0143$ ($-5.4\%$) & $+0.0230$ ($+9.2\%$) $[+0.0155, +0.0303]$ & 0.2435 & $-0.0181$ ($-6.9\%$) & $+0.0312$ ($+12.8\%$) $[+0.0240, +0.0389]$ \\
+LLM-Q2E & 0.2672 & $+0.0020$ ($+0.7\%$) & $+0.0067$ ($+2.5\%$) $[+0.0023, +0.0113]$ & 0.2655 & $+0.0039$ ($+1.5\%$) & $+0.0092$ ($+3.5\%$) $[+0.0037, +0.0146]$ \\
+\bottomrule
+\end{tabularx}
+\end{adjustwidth}
+\noindent{\footnotesize{Domains lowered by more than 0.005 nDCG@10 over BM25: \method~1 (\texttt{polymer\_materials}, $-0.0083$), RM3~5, Bo1~1, BGE-QE~5, LLM-Q2E~0. Over DPH: \method~0, RM3~3, Bo1~1, BGE-QE~6, LLM-Q2E~0.}}
+\end{table}
+% END table TS10
 
 \FloatBarrier
 

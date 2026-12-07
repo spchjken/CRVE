@@ -1,0 +1,12 @@
+{
+  "collection": "bright_biology",
+  "queries": 53,
+  "candidate_mismatches": 0,
+  "top5_mismatches": 0,
+  "examples": [],
+  "seconds": 22.8,
+  "encoder": "onnxruntime",
+  "max_abs_vector_difference": 1.4994293451309204e-07,
+  "pool_mismatches_vs_stored": 0,
+  "pool_mismatches_vs_torch_vectors": 0
+}

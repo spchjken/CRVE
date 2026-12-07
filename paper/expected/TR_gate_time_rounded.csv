@@ -1,0 +1,6 @@
+collection,dataset,crve_gate_ms,pool_gate_ms
+FiQA,fiqa,1.974,3.982
+Quora,quora,1.774,7.995
+Biology,bright_biology,2.426,2.450
+NQ,nq,2.249,7.466
+HotpotQA,hotpotqa,2.413,7.134

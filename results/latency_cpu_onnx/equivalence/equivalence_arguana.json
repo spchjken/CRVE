@@ -1,0 +1,12 @@
+{
+  "collection": "arguana",
+  "queries": 1310,
+  "candidate_mismatches": 0,
+  "top5_mismatches": 0,
+  "examples": [],
+  "seconds": 84.2,
+  "encoder": "onnxruntime",
+  "max_abs_vector_difference": 3.0547380447387695e-07,
+  "pool_mismatches_vs_stored": 0,
+  "pool_mismatches_vs_torch_vectors": 0
+}
